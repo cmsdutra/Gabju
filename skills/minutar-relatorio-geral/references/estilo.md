@@ -18,7 +18,7 @@
 ## Formato do output
 
 O relatório é **texto corrido**, e não se subdivide em seções ou com separador visual. 
-Ressalvado o título do relatório ('# **RELATÓRIO**'), o modelo **não deve** inserir nenhum elemento de estrutura (como `##`, `###`, `---`, negrito em subtítulos, etc.) no texto final entregue ao usuário. 
+O título é `## **RELATÓRIO**`. Não inserir subtítulos de fases, separadores ou marcações de instrução. São permitidas as listas narrativas e os destaques expressamente exigidos pelo template, inclusive o encerramento de sentença. Essas exceções não autorizam novas seções.
 Antes de redigir, consulte o **texto de exemplo** relacionado ao tipo de minuta para calibrar o nível de detalhe e o estilo narrativo esperados.
 
 ### Textos de Exemplo
@@ -56,7 +56,7 @@ Status: IMPORTANTE. Se sobrepõem aos exemplos.
 - **Decisão interlocutória**: resuma decisões anteriores apenas na parte necessária para contextualizar a controvérsia pendente, evitando repetir histórico processual lateral já narrado no próprio ato anterior.
 - **Tutela provisória**: concentre a descrição do pedido urgente e de seus fundamentos em parágrafo próprio, evitando repetir os mesmos pedidos no resumo final de mérito.
 - **Pedidos da petição inicial** ("Ao final, requereu..."): seja conciso; foque nas providências requeridas, sem necessidade de citação dos fundamentos utilizados.
-- **Argumentos jurídicos da petição inicial**: evite parágrafos muito longos; se o número de argumentos ultrapassar três, prefira utilizar lista, conforme especificado nos templates.
+- **Argumentos jurídicos da petição inicial**: siga o formato do template selecionado. Na sentença, use o parágrafo próprio previsto em `t_sentenca.md`; na tutela, a lista é permitida na hipótese expressamente prevista em `t_tutProv.md`.
 - **Juizado Especial Federal (JEF)**: o meio de impugnação da sentença é "recurso" ou "recurso inominado", julgado pela Turma Recursal — nunca "apelação", que é julgada pelo TRF-1.
 
 ## Template Estrutural

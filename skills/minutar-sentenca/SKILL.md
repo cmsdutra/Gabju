@@ -218,3 +218,9 @@ Em contestação, a parte ré sustentou que [...]. O argumento, contudo, não pr
 - Questões prefaciais (gratuidade da justiça, emenda à inicial etc.) devem ser tratadas antes do mérito ou do pedido de tutela, conforme previsto nos templates.
 - Conselho profissional ≠ isento de custas na Justiça Federal: art. 4º, parágrafo único, da Lei nº 9.289/1996 exclui entidades fiscalizadoras do exercício profissional da isenção do art. 4º, inc. I; se vencido, condenar ao pagamento de custas e despesas processuais.
 - Honorários em causa de valor irrisório (inferior a R$ 39.000,00): aplicar art. 85, §§ 8º e 8º-A, do CPC e tabela OAB vigente indicada pelo usuário/task/modelo; para OAB-TO Resolução nº 07/2025, Anexo I, item 10.21 - honorários de R$ 3.913,20.
+
+## Validação obrigatória antes da entrega
+
+Após redigir e, quando aplicável, montar a minuta, execute a [conferência de conformidade por seção](../minutar-completa/references/validacao-conformidade.md). Confronte cada requisito obrigatório do template/estrutura, do estilo e das referências especiais desta skill com o trecho correspondente da versão final; registre internamente os resultados e justifique requisitos não aplicáveis. Para embargos e despacho, use os templates próprios, sem impor a estrutura do relatório geral ou da sentença.
+
+Confira as orientações decisórias do usuário, o plano deliberado e, se houver dispositivo, a fonte única de estrutura de $minutar-dispositivo. É vedada a entrega ou devolução à coordenadora enquanto houver divergência obrigatória aplicável: corrija, repita a conferência e verifique o impacto nas demais seções. A leitura dos arquivos e uma avaliação genérica de clareza ou coerência não substituem esta etapa. Orientação expressa do usuário prevalece sobre a convenção da skill; registre internamente a exceção. Preserve os checkpoints existentes e não crie aprovação adicional para essa validação.

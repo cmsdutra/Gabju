@@ -79,3 +79,9 @@ Perguntar antes de redigir quando:
 Havendo consulta prévia sobre a providência judicial, apresente antes da minuta um registro auditável conciso com a questão consultada e a deliberação adotada. Não incorpore esse registro ao texto do ato.
 
 A pergunta deve ser curta e prática. Exemplo: `Qual providência o despacho deve determinar e há algum fundamento específico que deseja adotar?`
+
+## Validação obrigatória antes da entrega
+
+Após redigir e, quando aplicável, montar a minuta, execute a [conferência de conformidade por seção](../minutar-completa/references/validacao-conformidade.md). Confronte cada requisito obrigatório do template/estrutura, do estilo e das referências especiais desta skill com o trecho correspondente da versão final; registre internamente os resultados e justifique requisitos não aplicáveis. Para embargos e despacho, use os templates próprios, sem impor a estrutura do relatório geral ou da sentença.
+
+Confira as orientações decisórias do usuário, o plano deliberado e, se houver dispositivo, a fonte única de estrutura de $minutar-dispositivo. É vedada a entrega ou devolução à coordenadora enquanto houver divergência obrigatória aplicável: corrija, repita a conferência e verifique o impacto nas demais seções. A leitura dos arquivos e uma avaliação genérica de clareza ou coerência não substituem esta etapa. Orientação expressa do usuário prevalece sobre a convenção da skill; registre internamente a exceção. Preserve os checkpoints existentes e não crie aprovação adicional para essa validação.

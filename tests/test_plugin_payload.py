@@ -27,6 +27,7 @@ def test_development_and_transient_files_are_excluded(tmp_path):
         "scripts/__pycache__/indexar_pdf.pyc", "docs/ticket.md",
         "tests/test_indexar_pdf.py", "dist/plugin.zip", "AGENTS.md",
         "skills/example/tests/test_example.py", "temp_debug.pdf",
+        ".tmp/exemplos/peca.txt",
     ]
     for name in names:
         path = tmp_path / name

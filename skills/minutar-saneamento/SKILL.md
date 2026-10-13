@@ -267,3 +267,9 @@ Produza o texto pronto para incorporação à minuta. Não inclua marcações de
 - Evite resolver o mérito sob o rótulo de fixação de controvérsias. O saneamento organiza a instrução e delimita o julgamento futuro.
 - Não use jurisprudência ou doutrina salvo quando fornecidas pelo usuário, pelo template ou por referência lida por determinação expressa.
 - Não invente ou infira legislação específica. Se houver dúvida objetiva sobre norma aplicável, pesquise fonte oficial ou pergunte ao usuário.
+
+## Validação obrigatória antes da entrega
+
+Após redigir e, quando aplicável, montar a minuta, execute a [conferência de conformidade por seção](../minutar-completa/references/validacao-conformidade.md). Confronte cada requisito obrigatório do template/estrutura, do estilo e das referências especiais desta skill com o trecho correspondente da versão final; registre internamente os resultados e justifique requisitos não aplicáveis. Para embargos e despacho, use os templates próprios, sem impor a estrutura do relatório geral ou da sentença.
+
+Confira as orientações decisórias do usuário, o plano deliberado e, se houver dispositivo, a fonte única de estrutura de $minutar-dispositivo. É vedada a entrega ou devolução à coordenadora enquanto houver divergência obrigatória aplicável: corrija, repita a conferência e verifique o impacto nas demais seções. A leitura dos arquivos e uma avaliação genérica de clareza ou coerência não substituem esta etapa. Orientação expressa do usuário prevalece sobre a convenção da skill; registre internamente a exceção. Preserve os checkpoints existentes e não crie aprovação adicional para essa validação.

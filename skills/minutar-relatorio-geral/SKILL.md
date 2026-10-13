@@ -13,7 +13,7 @@ Leia [personalização do gabinete](../../references/personalizacao.md) ao aplic
 
 Quando precisar consultar anexos, tente primeiro a leitura direta. Se houver dificuldade concreta que impeça acessar o conteúdo necessário, acione $indexar-pdf somente para os PDFs afetados, informando a dificuldade observada. Tamanho e quantidade de páginas isolados não justificam indexação. Reutilize os textos recuperados e os diagnósticos ao retomar esta skill, preservando seu escopo e checkpoints.
 
-Esta skill permite a redação de relatórios de minutas de despachos, decisões e sentenças judiciais, no padrão adotado na unidade judiciária.
+Esta skill permite a redação de relatórios de decisões e sentenças judiciais, no padrão adotado na unidade judiciária. Despachos e embargos seguem suas skills próprias.
 
 ---
 
@@ -37,21 +37,23 @@ Identifique o tipo de minuta nas instruções expressas da conversa, no contexto
 
 Confirme quais peças foram fornecidas (petição inicial, contestação, réplica, decisões anteriores, acórdão de recurso etc.). Se faltar material essencial para descrever algum ato processual relevante, avise o usuário em vez de especular.
 
-> [!attention] As peças a serem utilizadas no relatório são as principais, que marcam a condução do fluxo processual (petições, decisões, atas de audiência, informação da juntada de laudo etc.). Os documentos de mera instrução (como os anexos das petições, conteúdo do laudo e dos depoimentos) devem ser ignorados para o relatório.
+> [!attention] Utilize as peças principais que marcam o fluxo processual. Não reproduza documentos de mera instrução nem valore laudos ou depoimentos. Quando o template exigir conclusão sintética de perícia, relate apenas esse elemento, a realização/juntada e o Id., sem antecipar a análise probatória da fundamentação.
 
 ### Passo 3 — Redigir o relatório
 
-Siga rigorosamente as regras de estilo descritas em `references/estilo.md` e o template selecionado em `assets/templates/`. O relatório é entregue como texto corrido, sem headers, títulos de seção, separadores ou qualquer outra marcação estrutural visível (salvo o título `## **RELATÓRIO**`). As divisões do template são fases narrativas internas, para orientar a redação, não seções do documento final.
+Leia e aplique `references/estilo.md`, o template selecionado em `assets/templates/` e o exemplo correspondente. O relatório é entregue como texto corrido, sem subtítulos de fases ou separadores, com o título `## **RELATÓRIO**` e as listas/destaques expressamente previstos no template. As divisões de fase são instruções internas, não seções do documento final.
 
 ### Passo 4 - Revisar
 
-Antes da entrega do relatório, faça uma revisão interna do texto, observando os seguintes parâmetros:
+Antes da entrega ou devolução interna, execute [a conferência item a item](references/conferencia-template.md) contra o template escolhido e o estilo, registrando internamente requisito, localização no texto e resultado. A leitura dos arquivos não comprova seu cumprimento. Observe também:
 - [ ] O texto obedece as regras estruturais do template?
 - [ ] O texto obedece as regras de estilo (`estilo.md`)?
 - [ ] O texto contém algum erro gramatical?
 - [ ] O texto obedece as limitações absolutas desta skill?
 
 Corrija o texto antes de entregá-lo. Quando chamada por $minutar-completa, devolva o relatório revisado internamente à coordenadora, sem exibi-lo ao usuário nem criar artefato separado. Em pedido expresso de relatório isolado, entregue somente o relatório revisado.
+
+É vedada a entrega ou devolução enquanto houver divergência obrigatória aplicável. Após corrigir, repita a conferência. Requisitos condicionais não aplicáveis devem ser justificados internamente, sem inventar peças ou fases para completar o modelo. Orientação expressa do usuário prevalece sobre a convenção da skill.
 
 ---
 

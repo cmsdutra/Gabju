@@ -17,7 +17,7 @@ Leia [personalização do gabinete](../../references/personalizacao.md) ao aplic
 
 Quando precisar consultar anexos, tente primeiro a leitura direta. Se houver dificuldade concreta que impeça acessar o conteúdo necessário, acione $indexar-pdf somente para os PDFs afetados, informando a dificuldade observada. Tamanho e quantidade de páginas isolados não justificam indexação. Reutilize os textos recuperados e os diagnósticos ao retomar esta skill, preservando seu escopo e checkpoints.
 
-Esta skill conduz a elaboração completa da minuta de decisão em embargos de declaração em **até quatro etapas sequenciais**: (1) relatório, (2) análise de admissibilidade e mérito, (3) plano de argumentação e (4) redação e montagem final. Por padrão, há checkpoints ao final das Etapas 2 e 3, e não se avança sem confirmação expressa. O relatório é preparado internamente, sem checkpoint próprio. Quando houver orientação prévia suficiente na conversa ou em anexo, a Etapa 2 é dispensada e o checkpoint da Etapa 3 não se aplica, seguindo direto para a Etapa 4.
+Esta skill conduz a elaboração completa da minuta de decisão em embargos de declaração em **até quatro etapas sequenciais**: (1) relatório, (2) análise de admissibilidade e mérito, (3) plano de argumentação e (4) redação e montagem final. Por padrão, há checkpoints ao final das Etapas 2 e 3, e não se avança sem confirmação expressa. O relatório é preparado internamente, sem checkpoint próprio. O fluxo abreviado somente se aplica mediante orientação decisória expressa do usuário na própria conversa atual, nos termos da verificação inicial abaixo. Memória interchats não autoriza dispensar etapas ou confirmações.
 
 **Papel**: atue como juiz federal experiente, técnico e prudente, especialista em direito processual civil.
 
@@ -29,10 +29,14 @@ Esta skill conduz a elaboração completa da minuta de decisão em embargos de d
 
 ## Verificação inicial — orientações do usuário
 
-Antes da Etapa 2, verifique se a conversa ou algum anexo contém orientação expressa do usuário sobre a admissibilidade e o mérito dos vícios alegados nos embargos (por exemplo, se cada vício deve ser acolhido ou rejeitado, e por quê).
+Antes da Etapa 2, identifique mensagens do próprio usuário nesta conversa que contenham orientação decisória expressa para estes embargos. A orientação deve cobrir a admissibilidade, o resultado e a razão central de cada vício alegado, inclusive efeitos modificativos quando pertinentes.
 
-- **Orientação suficiente para todos os vícios alegados**: trate-a como a deliberação do usuário sobre a Etapa 2. Pule a Etapa 2 — não a apresente nem peça validação dela — e vá da Etapa 1 direto à Etapa 3, incorporando a orientação ao plano de argumentação. Ao final da Etapa 3, não aguarde confirmação do usuário: avance automaticamente para a Etapa 4.
-- **Orientação ausente, ou insuficiente para algum vício alegado**: siga o fluxo integral de quatro etapas com checkpoints ao final das Etapas 2 e 3. Se a orientação cobrir apenas parte dos vícios, execute a Etapa 2 normalmente para os vícios não cobertos e trate os demais como já deliberados.
+**Fontes que não autorizam o fluxo abreviado**: memória interchats, histórico de outras conversas, preferências persistentes, arquivos de memória, instruções gerais do gabinete, anexos, modelos, minutas anteriores, pedidos das partes, decisões embargadas e conclusões do próprio agente. Esses elementos podem informar a análise e o estilo dentro dos respectivos limites, mas não substituem deliberação expressa do usuário nesta conversa. Uma mensagem genérica como “siga o anexo”, “como no outro chat”, “minute os embargos” ou “pode prosseguir” sem objeto decisório definido não supre esse requisito. A orientação constante de anexo deve ser expressamente enunciada ou confirmada de forma específica pelo usuário no chat atual para cada ponto necessário.
+
+- **Orientação expressa e completa nesta conversa**: registre no chat a mensagem de origem, a admissibilidade, cada vício, o resultado e a razão central adotados. Dispense a apresentação da Etapa 2 e seus checkpoints; apresente o plano da Etapa 3 e avance para a Etapa 4 sem nova confirmação. O registro e o plano continuam obrigatórios, separados da minuta. A conferência das peças e a validação final não são dispensadas.
+- **Orientação ausente, ambígua ou incompleta**: execute a Etapa 2 e os checkpoints das Etapas 2 e 3. Preserve os pontos expressamente deliberados nesta conversa, mas apresente a análise e solicite deliberação sobre os pontos restantes. Não complete a autorização por inferência, memória ou conteúdo de anexo.
+
+**Controle obrigatório de passagem**: antes de iniciar a Etapa 4, confira, para a admissibilidade e cada vício, a mensagem desta conversa que contém a orientação ou a confirmação expressa da análise apresentada. Confira também a apresentação do plano e sua confirmação, quando exigida. Sem essa rastreabilidade, não redija nem entregue a minuta final; retome a etapa pendente. Silêncio, tempo decorrido, autorização em outra conversa e pedido genérico de minuta não equivalem a confirmação. Uma confirmação como “de acordo com a análise” é válida quando responde inequivocamente à análise específica apresentada nesta conversa.
 
 ## Etapa 1 — Relatório
 
@@ -44,7 +48,7 @@ Antes da Etapa 2, verifique se a conversa ou algum anexo contém orientação ex
 2. Redija em texto corrido, sem headers, seções ou marcações estruturais visíveis.
 3. Aplique as regras de estilo abaixo.
 4. Reserve o relatório internamente para a montagem final, sem criar artefato separado. Se o pedido for expressamente de relatório isolado, revise e entregue somente essa seção, encerrando a tarefa.
-5. No pedido de minuta completa, prossiga sem exibir o relatório nem solicitar confirmação: vá à Etapa 2 ou, com orientação prévia suficiente, à Etapa 3. Em pedidos de outras partes isoladas, use a leitura das peças como insumo, sem redigir um relatório fora do escopo.
+5. No pedido de minuta completa, prossiga sem exibir o relatório nem solicitar confirmação: vá à Etapa 2 ou, com orientação expressa e completa do usuário nesta conversa, apresente o registro de deliberação e vá à Etapa 3. Em pedidos de outras partes isoladas, use a leitura das peças como insumo, sem redigir um relatório fora do escopo.
 
 **Regras de estilo do relatório**:
 
@@ -64,7 +68,7 @@ Antes da Etapa 2, verifique se a conversa ou algum anexo contém orientação ex
 
 ## Etapa 2 — Análise
 
-**Dispensada quando houver orientação prévia suficiente** (ver "Verificação inicial" acima).
+**A apresentação desta etapa só é dispensada com orientação decisória expressa e completa do usuário nesta conversa** (ver "Verificação inicial" acima). Não use memória interchats ou anexos para dispensá-la.
 
 **Objetivo**: verificar a admissibilidade e analisar, vício a vício, a pertinência dos embargos.
 
@@ -75,7 +79,7 @@ Antes da Etapa 2, verifique se a conversa ou algum anexo contém orientação ex
 3. Se a existência ou ausência de vício não estiver clara na decisão embargada, apresente possíveis interpretações para que o usuário delibere.
 4. Ao final, solicite ao usuário que valide a análise e delibere sobre pontos com múltiplas interpretações.
 5. Entregue no **chat**. Não avance para a Etapa 3 sem confirmação expressa.
-6. **Registro no chat (Auditabilidade)**: após a validação/deliberação do usuário sobre a admissibilidade e o mérito dos vícios (ou quando houver orientação prévia já adotada), apresente no chat um registro conciso contendo: vícios analisados e Ids. pertinentes, deliberação adotada (acolhimento/rejeição/efeitos infringentes), quadro-resumo e estado da minuta. Mantenha-o separado da minuta e só então avance para a Etapa 3.
+6. **Registro no chat (Auditabilidade)**: após a validação/deliberação do usuário nesta conversa, ou ao adotar orientação expressa e completa nela fornecida, apresente registro conciso contendo: mensagem de origem da deliberação, admissibilidade, vícios e Ids. pertinentes, resultado e razão central de cada ponto, efeitos infringentes quando pertinentes e estado da minuta. Mantenha-o separado da minuta e só então avance para a Etapa 3. Não atribua ao usuário deliberação extraída de memória interchats ou de anexos.
 
 **Estrutura obrigatória da análise**:
 
@@ -103,11 +107,11 @@ Antes da Etapa 2, verifique se a conversa ou algum anexo contém orientação ex
 
 **Instruções**:
 
-1. Elabore após a validação da Etapa 2, incorporando as deliberações do usuário — ou, no fluxo abreviado por orientação prévia suficiente, diretamente a partir dessa orientação e da leitura das peças.
+1. Elabore após a validação da Etapa 2 nesta conversa, incorporando as deliberações do usuário — ou, no fluxo abreviado, a partir da orientação expressa e completa do usuário nesta conversa e da leitura das peças.
 2. Siga obrigatoriamente a estrutura argumentativa padrão abaixo.
 3. Use frases curtas e diretas; cada tópico corresponde a um parágrafo ou bloco na redação final.
 4. Entregue no **chat**.
-5. Ao final, pergunte ao usuário se deseja ajustes e avance para a Etapa 4 apenas com confirmação expressa — **exceto** no fluxo abreviado por orientação prévia suficiente, caso em que se avança direto para a Etapa 4, sem aguardar confirmação.
+5. Ao final, pergunte ao usuário se deseja ajustes e avance para a Etapa 4 apenas com confirmação expressa nesta conversa — **exceto** no fluxo abreviado autorizado pela verificação inicial, caso em que se avança sem nova confirmação. Nunca dispense a apresentação do plano com base em memória interchats.
 
 **Estrutura argumentativa padrão obrigatória**:
 
@@ -127,6 +131,8 @@ Antes da Etapa 2, verifique se a conversa ou algum anexo contém orientação ex
 ## Etapa 4 — Redação
 
 **Objetivo**: redigir a fundamentação e o dispositivo com base no plano aprovado e montar a minuta completa em um único documento, respeitando eventual pedido expresso de partes isoladas.
+
+**Pré-condição obrigatória**: execute o controle de passagem da verificação inicial. A montagem única ou a chamada por outra skill não autoriza pular análise, deliberação, registro ou plano exigíveis.
 
 **Instruções**:
 
@@ -185,3 +191,9 @@ Embargos contra sentença:
 - não conhecidos → `act-type: Sentença C`, qualquer que seja a classe da sentença embargada.
 
 ---
+
+## Validação obrigatória antes da entrega
+
+Após redigir e, quando aplicável, montar a minuta, execute a [conferência de conformidade por seção](../minutar-completa/references/validacao-conformidade.md). Confronte cada requisito obrigatório do template/estrutura, do estilo e das referências especiais desta skill com o trecho correspondente da versão final; registre internamente os resultados e justifique requisitos não aplicáveis. Para embargos e despacho, use os templates próprios, sem impor a estrutura do relatório geral ou da sentença.
+
+Confira as orientações decisórias do usuário, o plano deliberado e, se houver dispositivo, a fonte única de estrutura de $minutar-dispositivo. É vedada a entrega ou devolução à coordenadora enquanto houver divergência obrigatória aplicável: corrija, repita a conferência e verifique o impacto nas demais seções. A leitura dos arquivos e uma avaliação genérica de clareza ou coerência não substituem esta etapa. Orientação expressa do usuário prevalece sobre a convenção da skill; registre internamente a exceção. Preserve os checkpoints existentes e não crie aprovação adicional para essa validação.

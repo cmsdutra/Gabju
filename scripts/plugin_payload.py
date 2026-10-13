@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 EXCLUDED_NAMES = {
-    ".git", ".gitignore", ".pytest_cache", ".mypy_cache", ".ruff_cache",
+    ".git", ".gitignore", ".tmp", ".pytest_cache", ".mypy_cache", ".ruff_cache",
     "__pycache__", ".DS_Store", "Thumbs.db", "node_modules", "tests",
 }
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".swp", ".tmp", ".bak"}

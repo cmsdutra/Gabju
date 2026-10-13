@@ -88,6 +88,7 @@ O caminho principal é pedir diretamente o ato desejado, sem conduzir cada seç�
 
 - **Não é obrigatório usar `$`.** Na maioria das skills, basta pedir em linguagem natural. Chamar pelo nome garante a skill escolhida.
 - **Checkpoints.** Sentença, tutela, saneamento e embargos param para o usuário escolher o encaminhamento. Para pular essas paradas, informe já no pedido o **resultado e a razão central** de cada questão. Informar só o tipo de ato ou o assunto não basta.
+- **Embargos e origem da orientação.** O fluxo abreviado de $minutar-embargos exige orientação expressa nesta conversa sobre a admissibilidade e o resultado e a razão central de cada vício. Memória de outros chats, anexos e modelos não dispensam análise e deliberação. Mesmo no fluxo abreviado, o registro da deliberação e o plano são apresentados antes da minuta.
 - **Dados do gabinete.** Localidade e unidade vêm das instruções personalizadas do ambiente de IA. Sem elas, a minuta sai com placeholders como `[LOCALIDADE/UF]`. A minuta termina na linha de local e data, sem assinatura: ela é aposta pelo sistema processual.
 - **Revisão humana.** Toda minuta é rascunho: confira fatos, Ids., valores e fundamentos antes de assinar.
 - **Mais detalhes.** O [README do plugin](../../README.md) traz descrição completa de cada skill, opções dos scripts e instruções de desenvolvimento.
