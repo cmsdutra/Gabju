@@ -28,6 +28,21 @@ def roman(number):
     return result
 
 
+NUMBERED_PARA_RE = re.compile(
+    r'^\s*(?:\*\*)?\d+(?:\.\d+)*[.)](?:\*\*)?\s+\S|^\s*(?:\*\*)?\d+(?:\.\d+)*\s*-\s+\S'
+)
+
+
+def _has_numbered_paragraphs(block_text):
+    for line in block_text.splitlines():
+        stripped = line.lstrip()
+        if not stripped or stripped.startswith(('>', '#')):
+            continue
+        if NUMBERED_PARA_RE.match(line):
+            return True
+    return False
+
+
 def validate(text, scope='completa', act='sentenca'):
     text = text.replace('\r\n', '\n').strip()
     errors = []
@@ -53,6 +68,8 @@ def validate(text, scope='completa', act='sentenca'):
             errors.append('Encerramento do relatório diverge do template do ato.')
         if re.search(r'^#{1,6}\s|^\s*(?:---|\*\*\*)\s*$', report, re.M):
             errors.append('Subtítulo ou separador indevido no relatório.')
+        if _has_numbered_paragraphs(report):
+            errors.append('Numeração de parágrafos indevida no relatório.')
         if scope == 'relatorio' and headings != [(0, REPORT)]:
             errors.append('Relatório isolado deve conter somente seu título.')
 
@@ -87,9 +104,12 @@ def validate(text, scope='completa', act='sentenca'):
             errors.append('Fechamento local/data ausente, formatado indevidamente ou com conteúdo posterior.')
 
     if scope == 'completa' and REPORT in lines and DELIB in lines:
-        middle = [line for line in lines[lines.index(REPORT) + 1:lines.index(DELIB)] if line.startswith('## ')]
+        middle_lines = lines[lines.index(REPORT) + 1:lines.index(DELIB)]
+        middle = [line for line in middle_lines if line.startswith('## ')]
         if not middle:
             errors.append('Seção de fundamentação/estrutura própria ausente entre relatório e deliberação.')
+        if _has_numbered_paragraphs('\n'.join(middle_lines)):
+            errors.append('Numeração de parágrafos indevida na fundamentação.')
         if lines[0] != REPORT:
             errors.append('Minuta deve iniciar pelo relatório, sem texto de apresentação.')
     return errors

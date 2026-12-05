@@ -1,6 +1,8 @@
 # Plano de expansão modular da especialidade previdenciária
 
-Data: 13/10/2026. Status: proposta de implementação.
+Data: 13/10/2026 (revisado em 05/12/2026 para a base `0.7.0`). Status: proposta revisada para implementação.
+
+> **Fonte primária:** este repositório (`gabju`) é a fonte de verdade desta expansão; as evoluções consolidadas aqui poderão ser migradas posteriormente para outros ambientes.
 
 ## 1. Objetivo e abrangência
 
@@ -10,25 +12,26 @@ O escopo principal é o RGPS e, em módulo próprio, o BPC/LOAS. Abrange aposent
 
 Este documento define arquitetura e tarefas de desenvolvimento. Não constitui catálogo de requisitos legais vigentes: cada módulo deverá validar legislação e jurisprudência em fontes oficiais antes de incorporar regras ou fórmulas.
 
-## 2. Diagnóstico do repositório
+## 2. Diagnóstico do repositório (base `0.7.0`)
 
-A versão local de `SKILL.md` já possui dois fluxos: cálculo de CNIS e análise jurídica de tempo especial, PPP/LTCAT, conversão e aposentadoria especial. Portanto, a expansão deve preservar esse trabalho, em vez de reconstruir a especialidade a partir apenas do calculador.
+A versão atual (`0.7.0`) de `skills/esp-previdenciario` já reúne dois fluxos consolidados — motor de CNIS/RMI e análise jurídica de tempo especial (`references/tempo-especial.md`, PPP/LTCAT, conversão e ADI 6309) — com melhorias recentes de extração e cálculo. A expansão deve preservar esse trabalho, em vez de reconstruir a especialidade a partir apenas do calculador.
 
 Recursos reutilizáveis:
 
-- `scripts/extrair_cnis.py` e `scripts/cnis_parser.py`: extração e normalização.
-- `scripts/analisar_cnis.py` e `scripts/_cnis_engine.py`: cálculo de tempo, concomitâncias, remunerações, RMI e transições.
+- `scripts/extrair_cnis.py` e `scripts/leitura.py` (sobre `scripts/pdf_ocr/`): extração de PDF nativo ou escaneado com OCR seletivo, TXT rotulado/posicional e JSON canônico.
+- `scripts/analisar_cnis.py` e `scripts/_cnis_engine.py`: cálculo stdlib de tempo, concomitâncias, remunerações, RMI e regras de transição (saída JSON/Markdown).
+- `scripts/gerar_planilha_cnis.py` e `scripts/pdf_judicial.py`: planilha previdenciária `.xlsx` com fórmulas vivas, 15 linhas manuais e projeção de aposentadoria especial (ADI 6309), mais conversão opcional para PDF judicial via LibreOffice.
 - `references/tempo-especial.md`: análise jurídica de especialidade.
-- Referências de cálculo, índices MPS e parâmetros RGPS.
-- Estrutura de relatório e testes existentes.
+- Referências de cálculo (`regras-calculo.md`), índices MPS (`mps-indices-spec.md` + tabelas em `references/.cache/`) e parâmetros RGPS (`parametros-rgps-spec.md`).
+- Estrutura de relatório (`assets/relatorio-tecnico.md`) e testes existentes.
 
 Limitações a enfrentar:
 
-- O fluxo obrigatório de cálculo não pode se tornar pré-requisito universal para análise previdenciária.
+- O fluxo obrigatório de cálculo de CNIS não pode ser pré-requisito universal para análise previdenciária (ex.: BPC/LOAS, incapacidade, prova rural, dependência na pensão).
 - O calculador de aposentadoria comum não deve fornecer automaticamente valores de outras espécies.
 - Tempo de contribuição, carência e qualidade de segurado precisam de tratamentos distintos.
-- A documentação das fórmulas existentes precisa de auditoria jurídica e confronto com o código antes de servir como núcleo compartilhado.
-- O motor ainda não automatiza os requisitos nem a RMI da aposentadoria especial, conforme os limites expressos da skill local.
+- A documentação das fórmulas existentes precisa de conferência contra o código antes de servir como núcleo compartilhado.
+- Embora `gerar_planilha_cnis.py` já projete datas da aposentadoria especial (ADI 6309) a partir de fatores informados, o motor não decide a especialidade nem automatiza os requisitos ou a RMI das demais espécies previdenciárias/assistenciais.
 
 ## 3. Arquitetura proposta
 
@@ -49,34 +52,28 @@ skills/esp-previdenciario/
       questoes-processuais.md
     modulos/
       aposentadorias-comuns.md
-      aposentadoria-especial.md
-      rural-hibrida.md
-      aposentadoria-pcd.md
-      aposentadoria-professor.md
-      incapacidade.md
-      auxilio-acidente.md
-      pensao-morte.md
-      auxilio-reclusao.md
-      salario-maternidade.md
-      bpc-loas.md
-      revisao-restabelecimento.md
-  schemas/
-    caso-previdenciario.schema.json
-    resultado-modulo.schema.json
+      aposentadoria-especial.md     # evolução modular de tempo-especial.md
+      incapacidade.md               # 1ª onda (prioritário)
+      bpc-loas.md                   # 1ª onda (prioritário)
+      pensao-morte.md               # 1ª onda (prioritário)
+      # 2ª onda (sob demanda real, após avaliar consulta ativa vs. notas estáticas):
+      # rural-hibrida.md, aposentadoria-pcd.md, aposentadoria-professor.md,
+      # auxilio-acidente.md, auxilio-reclusao.md, salario-maternidade.md,
+      # revisao-restabelecimento.md
   scripts/
-    [scripts existentes preservados]
-    previdenciario/
-      comum/
-      beneficios/
+    [scripts atuais preservados: extrair_cnis, analisar_cnis, gerar_planilha_cnis, pdf_judicial...]
+    # scripts adicionais apenas onde houver aritmética determinística real
+    # (ex.: período de graça/qualidade, renda per capita BPC/reclusão, cotas de pensão)
   assets/
     matriz-requisitos-provas.md
     sintese-modulo.md
     relatorio-tecnico.md
   tests/
     fixtures/
-    roteamento/
-    beneficios/
+    ...
 ```
+
+> **Decisão em aberto sobre manutenção normativa:** antes de expandir para além da 1ª onda (núcleo + `aposentadoria-especial` + `incapacidade`, `bpc-loas` e `pensao-morte`), avaliar se os demais módulos devem carregar notas jurídicas estáticas ou apoiar-se em um mecanismo de pesquisa/consulta estruturada a fontes oficiais, reduzindo o custo de atualização frente a mudanças frequentes de STF, STJ e TNU.
 
 Os arquivos de módulos são instruções internas, não skills públicas novas. A necessidade de skills separadas deverá ser reavaliada somente se algum módulo passar a ter manutenção, ferramentas ou fluxo suficientemente autônomos. A entrada única evita duplicação de regras e permite combinar módulos na mesma demanda.
 
@@ -164,31 +161,13 @@ Criar apoio transversal para competência, interesse de agir, requerimento admin
 
 Cada referência modular deverá conter: gatilhos; exclusões; entradas obrigatórias e opcionais; perguntas condicionais; roteiro jurídico; matriz probatória; interface de cálculo; fontes; saída; pendências; exemplos de acionamento e casos de regressão.
 
-## 7. Contratos de dados e saída
+## 7. Contratos de saída (enxutos)
 
-Criar envelope comum versionado, preservando o JSON canônico de CNIS existente por adaptação, sem impor migração imediata:
+Em vez de manter schemas JSON formais e envelopes versionados para todas as espécies, a padronização da análise jurídica ocorre via **templates/matrizes Markdown leves** (`assets/matriz-requisitos-provas.md` e `assets/sintese-modulo.md`), preservando o JSON canônico de CNIS apenas para o motor de extração e cálculo.
 
-```json
-{
-  "schema_version": "1.0",
-  "regime": "RGPS",
-  "beneficio": "pensao_morte",
-  "operacao": "analise_requisitos",
-  "modulos_acionados": ["pensao-morte"],
-  "datas": {},
-  "pessoas": [],
-  "documentos": [],
-  "fatos": [],
-  "premissas": [],
-  "pendencias": []
-}
-```
-
-O envelope não deve concentrar todos os campos de todas as espécies. Cada módulo terá extensão própria, validada apenas quando acionada. Dados sensíveis devem ser reduzidos ao necessário, com casos sintéticos nos testes.
-
-Saída comum: objeto e módulos usados; regime temporal; fatos/provas; matriz de requisitos; controvérsias; resultados numéricos e memória quando existentes; conclusões condicionadas; pendências e diligências; fontes verificadas. Estado por requisito: `demonstrado`, `nao_demonstrado`, `controvertido` ou `pendente`. Conclusão global: `favoravel`, `desfavoravel` ou `inconclusiva`, sempre fundamentada e sem decisão automática a partir de um campo ausente.
-
-Preservar síntese no chat e JSON/Markdown. Relatório extenso somente sob pedido expresso. DOCX, PDF e planilhas exigem fluxo próprio de produção; não ampliar implicitamente os formatos da skill.
+- **Análise jurídica/probatória (Markdown):** objeto e módulos usados; regime temporal; fatos e provas com Id./página; matriz de requisitos (`demonstrado`, `nao_demonstrado`, `controvertido` ou `pendente`); controvérsias; resultados numéricos e memória (quando houver script validado); conclusão condicionada (`favoravel`, `desfavoravel` ou `inconclusiva`); pendências/diligências e fontes verificadas.
+- **Scripts Python determinísticos:** reservados exclusivamente a operações com aritmética relevante — CNIS/tempo/RMI (já existente), período de graça/qualidade de segurado, renda per capita (BPC/auxílio-reclusão) e cotas de pensão —, sem criar calculadores artificiais para módulos eminentemente probatórios.
+- **Formatos de entrega preservados:** síntese no chat e JSON/Markdown por padrão; relatório técnico (`assets/relatorio-tecnico.md`), planilha `.xlsx` (`gerar_planilha_cnis.py`) e PDF judicial (`pdf_judicial.py`) continuam sob pedido expresso ou conforme o fluxo da skill. Dados sensíveis devem ser reduzidos ao necessário, usando apenas casos sintéticos nos testes.
 
 ## 8. Integração com as skills judiciais
 
@@ -203,17 +182,14 @@ Preservar síntese no chat e JSON/Markdown. Relatório extenso somente sob pedid
 
 | Etapa | Entregas | Dependências | Critério de conclusão |
 | --- | --- | --- | --- |
-| 0 — Auditoria da base | Inventário de fluxos, confronto referência/código, fontes das fórmulas, casos conhecidos e lacunas | Nenhuma | Regras reutilizáveis identificadas; divergências registradas e corrigidas antes da reutilização |
-| 1 — Núcleo e roteamento | Entrada única, tabela de módulos, referências comuns, schemas e saída padronizada | Etapa 0 | Roteamento validado; nenhuma exigência universal de CNIS; fluxo legado preservado |
-| 2 — Primeiros módulos | Incapacidade, BPC/LOAS e pensão por morte, começando por análise jurídica/probatória | Etapa 1 | Cada módulo analisável isoladamente; cálculo habilitado apenas onde validado |
-| 3 — Demais prestações | Auxílio-acidente, auxílio-reclusão e salário-maternidade | Núcleo e dependências compartilhadas | Marcos, categoria e regras próprias testados; composição com prova rural funcional |
-| 4 — Aposentadorias específicas | Rural/híbrida, PCD, professor e modularização do tempo especial existente | Etapas 0–1 e serviços de tempo/cálculo necessários | Matrizes e regras próprias disponíveis; cenários não misturam requisitos entre modalidades |
-| 5 — Revisão e integração | Revisão/restabelecimento, encaminhamentos de minuta/contadoria, documentação e ajuda | Módulos materiais correspondentes | Revisão sempre vinculada ao benefício de origem; integração preserva premissas e fontes |
-| 6 — Consolidação | Regressão integrada, revisão jurídica, versionamento e publicação do pacote | Etapas anteriores | Critérios gerais e de cada módulo atendidos; limites ainda existentes descritos |
+| 0 — Auditoria da base (`0.7.0`) | Inventário dos fluxos atuais (`extrair_cnis`, `analisar_cnis`, `gerar_planilha_cnis`, `pdf_judicial`, `tempo-especial.md`), confronto referência/código e lacunas | Nenhuma | Matriz de capacidade atual fechada; divergências corrigidas antes de expandir |
+| 1 — Núcleo e roteamento | Entrada única (`SKILL.md` curto), `roteamento.md`, referências comuns, templates Markdown leves (`matriz-requisitos-provas.md`, `sintese-modulo.md`) e modularização de `tempo-especial.md` | Etapa 0 | Roteamento validado; fim da exigência universal de CNIS; fluxos `0.7.0` preservados |
+| 2 — 1ª onda (trio prioritário) | Módulos `incapacidade`, `bpc-loas` e `pensao-morte` (análise jurídica/probatória primeiro; scripts pontuais só onde houver aritmética real) | Etapa 1 | Cada módulo analisável isoladamente; cálculo habilitado apenas onde validado |
+| 3 — Ponto de decisão (pesquisa × estático) | Avaliar adoção de pesquisa/consulta estruturada a fontes oficiais antes de abrir a 2ª onda | Etapa 2 | Decisão documentada sobre o modelo de manutenção normativa |
+| 4 — 2ª onda (sob demanda) | Demais prestações (`auxilio-acidente`, `auxilio-reclusao`, `salario-maternidade`), aposentadorias específicas (`rural-hibrida`, `aposentadoria-pcd`, `aposentadoria-professor`) e `revisao-restabelecimento` | Etapa 3 | Módulos adicionados um por vez conforme demanda real do gabinete |
+| 5 — Consolidação e integração | Regressão integrada, atualização de `ajuda`/`README.md`, versionamento e empacotamento | Etapas anteriores | Critérios de aceite atendidos; limites ainda existentes explicitados |
 
-As etapas 3 e 4 podem avançar em paralelo após estabilização do núcleo. Não atribuir prazo antes de estimar equipe, quantidade de regras históricas e disponibilidade de fontes e casos de referência.
-
-Prioridade proposta: núcleo → incapacidade/BPC/pensão → demais prestações → aposentadorias específicas → revisão integrada. Essa ordem combina diversidade de requisitos e reutilização; pode ser ajustada à demanda real do gabinete.
+Prioridade enxuta: núcleo + modularização do existente → trio prioritário (`incapacidade`, `bpc-loas`, `pensao-morte`) → decisão sobre pesquisa dinâmica → 2ª onda sob demanda.
 
 ## 10. Estratégia de verificação
 

@@ -112,7 +112,7 @@ Apresente o plano e **siga direto para a Etapa 3**. O plano serve de transparên
 3. Distinga alegação de prova (`minutas-estilo.md` § Prova e alegação).
 4. **DELIBERAÇÃO JUDICIAL** e **PROVIDÊNCIAS DE IMPULSO PROCESSUAL** → `$minutar-dispositivo`, quando o ato ou o usuário as pedir.
 5. Nas providências, não repita deliberação de decisão anterior. Se ela ainda não foi cumprida, mencione-a só nas providências de impulso.
-6. Entregue em prosa corrida, pronta para a minuta, sem marcações de template, comentários ou instruções.
+6. Entregue em prosa corrida, pronta para a minuta, sem numeração de parágrafos (não transporte os números do plano da Etapa 2 para o texto final) e sem marcações de template, comentários ou instruções.
 7. Execute a conferência final de `minutas-estilo.md` e a validação obrigatória de conformidade (`minutar-completa/references/validacao-conformidade.md`).
 
 ## Regras comuns de conteúdo

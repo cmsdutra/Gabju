@@ -76,3 +76,12 @@ def test_respects_act_specific_report_ending(act, ending):
 
 def test_full_requires_middle_section():
     assert validate(REPORT + '\n\n' + DEVICE)
+
+
+def test_rejects_numbered_paragraphs_in_report_and_fundamentacao():
+    assert validate(FULL.replace('Razões do julgamento.', '1. Razões do julgamento.'))
+    assert validate(FULL.replace('Razões do julgamento.', '**1.** Razões do julgamento.'))
+    assert validate(REPORT.replace('AUTORA', '1. AUTORA'), 'relatorio')
+    # Blockquotes (literal citations) may contain numbered items without false positive
+    quoted = FULL.replace('Razões do julgamento.', 'Conforme decisão:\n\n> 1. Texto citado literalmente.')
+    assert validate(quoted) == []

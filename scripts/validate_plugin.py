@@ -34,7 +34,7 @@ LOCAL_DEPENDENCIES = {
     "skills internas do cofre": re.compile(r"(?:\bsniffer\b|\bdefuddle\b)"),
     "repositório local de minutas": re.compile(r"Minutas/(?:04_)?Repositório", re.IGNORECASE),
     "comando de busca local": re.compile(r"\brg\s+(?:-[^\s]+\s+)*.*(?:Minutas|Repositório)"),
-    "dado institucional/local específico": re.compile(r"(?:\bSJTO\b|\bOAB-TO\b|\bPalmas\s*\(TO\)|\bCarolynne\b)", re.IGNORECASE),
+    "dado institucional/local específico": re.compile(r"(?:\bSJTO\b|\bOAB-TO\b|\bNUCOD/TO\b|\bPalmas\s*\(TO\)|\bCarolynne\b)", re.IGNORECASE),
 }
 TRANSIENT_NAMES = {"__pycache__", ".DS_Store", "Thumbs.db", ".pytest_cache", ".mypy_cache"}
 TRANSIENT_SUFFIXES = {".pyc", ".pyo", ".swp", ".tmp", ".bak"}

@@ -16,6 +16,7 @@ Regra de manutenção: corrigir ou acrescentar regra de estilo **aqui**, nunca n
 - **Referência temporal a atos**: use "anterior/posterior" só quando a ordem temporal importar à narrativa. Em regra, identifique o ato pelo Id. ("a tutela foi indeferida pela decisão de Id. ...").
 - **Valores monetários e prazos**: numeral seguido da representação por extenso. Ex.: "R$ 1,00 (um real)" / "no prazo de 10 (dez) dias". A regra **não se aplica a datas** (adote `10 de outubro de 2026` ou `10/10/2026`) nem a tabelas/demonstrativos de cálculo.
 - **Parágrafos**: cada parágrafo contém uma unidade argumentativa plena e se liga logicamente ao anterior.
+  - **Sem numeração de parágrafos**: redija o relatório e a fundamentação em prosa corrida, **jamais** numerando parágrafos (`1.`, `2.`, `1.1.`, `1)`, `**1.**` etc.) — não transporte a numeração do plano de argumentação (Etapa 2) para o texto final da minuta.
   - Sem redundâncias nem argumentos meramente retóricos, que retomam o já dito sem acrescentar nada. O texto tem o tamanho exato do conteúdo substancial que carrega.
   - Sem simetria forçada entre parágrafos e sem conteúdo inútil para cumprir extensão. Se não há mais nada a dizer, não diga.
   - Calibre a extensão pela função de cada fundamento: só o necessário para resolver a controvérsia, sem refutar argumentos laterais que não alterem o resultado.
@@ -77,5 +78,5 @@ Releia a redação, sem mostrar a conferência ao usuário, e corrija o que falh
 4. Ids. corretos, só na primeira referência e ausentes de inicial, contestação e réplica?
 5. Jurisprudência, doutrina ou legislação sem fonte permitida?
 6. Alguma menção a instruções da conversa, modelo ou orientação interna?
-7. Marcações de template, comentários ou instruções de skill sobraram no texto?
+7. Marcações de template, comentários, instruções de skill ou **numeração de parágrafos** sobraram no texto?
 8. Fechamento segue `personalizacao.md` (localidade ou `[LOCALIDADE/UF]`, data de assinatura do sistema, sem bloco de assinatura)?
