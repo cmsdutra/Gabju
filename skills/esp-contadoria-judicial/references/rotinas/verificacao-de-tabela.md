@@ -2,7 +2,7 @@
 
 ## Quando usar esta rotina em vez de `tabela_price.py`/`tabela_sac.py`
 
-Use `scripts/rotinas/verificar_tabela.py` quando **não** se souber (ou não se quiser presumir) qual sistema de amortização foi utilizado, ou quando o objetivo for apenas confirmar se a tabela apresentada é internamente consistente, independentemente do método. Se já se sabe que o sistema contratado é Price ou SAC, prefira a rotina específica — ela também confere se a tabela corresponde *a esse sistema*, não só se é internamente consistente.
+Use `scripts/contadoria.py verificar-tabela` quando **não** se souber (ou não se quiser presumir) qual sistema de amortização foi utilizado, ou quando o objetivo for apenas confirmar se a tabela apresentada é internamente consistente, independentemente do método. Se já se sabe que o sistema contratado é Price ou SAC, prefira a rotina específica — ela também confere se a tabela corresponde *a esse sistema*, não só se é internamente consistente.
 
 ## O que a rotina verifica
 

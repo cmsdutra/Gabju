@@ -1,0 +1,6 @@
+interface:
+  display_name: "Prazo Processual"
+  short_description: "Calcula termo inicial e vencimento de prazos processuais"
+  default_prompt: "Use $prazo-processual para calcular o termo inicial e o vencimento do prazo processual informado."
+policy:
+  allow_implicit_invocation: true

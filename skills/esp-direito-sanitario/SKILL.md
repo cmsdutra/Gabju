@@ -17,8 +17,23 @@ Antes de minutar, leia os arquivos de referência necessários:
 
 - `references/teses-stf.md`: sempre em demandas de saúde pública.
 - `references/consultas-oficiais.md`: quando houver medicamento, tecnologia, PCDT, registro sanitário, preço ou incorporação ao SUS.
+- `references/dossie-medicamento.md`: quando a demanda envolver medicamento e exigir dossiê técnico-científico (bula, on-label × off-label, PMVG/custo anual, FDA/EMA, ECRs/MBE e alternativas no SUS).
 - `references/linhas-argumentativas.md`: sempre que houver minuta judicial de mérito ou tutela, para aplicar as linhas argumentativas de referência incluídas no pacote, sujeitas à adequação ao caso.
 - `references/boilerplates.md`: quando precisar redigir fundamentação ou dispositivo.
+
+## Triagem e Dossiê de Medicamento (Motor + Agente)
+
+Sempre que a demanda envolver **medicamento**, combine o motor determinístico com a complementação técnico-científica antes de concluir a análise ou a minuta:
+
+1. **Executar o motor determinístico** (quando o ambiente permitir Python com acesso HTTP externo):
+
+   ```text
+   python3 skills/esp-direito-sanitario/scripts/triagem_medicamento.py "<medicamento>" [--cid <CID>] [--dosagem "<dosagem>"] [--out <arquivo.md>]
+   ```
+
+   O script consulta bases oficiais (Anvisa com nº de registro e processo, tabela CMED/PMVG, Conitec/RENAME/PCDT e e-NatJus dos últimos 24 meses) com cache SQLite local.
+   - **Ambiente sem acesso à rede (offline):** se a consulta falhar por restrição de rede do container, informe a limitação claramente, use a busca web do ambiente (quando disponível) ou os documentos anexados pelo usuário seguindo `references/consultas-oficiais.md`, e registre as lacunas não verificadas.
+2. **Complementação técnico-científica:** estruture ou preencha a complementação seguindo `references/dossie-medicamento.md` (bula e posologia Anvisa, on-label × off-label, custo anual calculado em Python pelo PMVG, FDA/EMA, ensaios clínicos randomizados e revisões sistemáticas, estudos específicos em caso de *off-label*, e alternativas terapêuticas no SUS).
 
 ## Fluxo de Análise
 

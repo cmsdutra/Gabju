@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "gabju",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Fluxos autocontidos para análise processual e elaboração de minutas judiciais em gabinetes.",
   "author": {
     "name": "Caio Dutra",

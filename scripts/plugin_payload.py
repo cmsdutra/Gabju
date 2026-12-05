@@ -9,8 +9,8 @@ EXCLUDED_NAMES = {
 }
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".swp", ".tmp", ".bak"}
 DEVELOPMENT_PATHS = {
-    "dist", "docs", "tests", "AGENTS.md", "CLAUDE.md", "requirements-dev.txt",
-    "scripts/package_plugin.py", "scripts/validate_plugin.py",
+    "dist", "docs", "tests", "AGENTS.md", "CLAUDE.md", "requirements.txt",
+    "requirements-dev.txt", "scripts/package_plugin.py", "scripts/validate_plugin.py",
     "scripts/plugin_payload.py", "temp_debug.pdf",
 }
 

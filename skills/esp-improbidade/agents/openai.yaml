@@ -1,0 +1,6 @@
+interface:
+  display_name: "Especialista em Improbidade"
+  short_description: "Análise jurídica em improbidade administrativa (LIA)"
+  default_prompt: "Use $esp-improbidade para analisar os requisitos da Lei de Improbidade Administrativa nas peças anexadas."
+policy:
+  allow_implicit_invocation: true

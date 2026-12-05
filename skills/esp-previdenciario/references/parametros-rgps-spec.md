@@ -1,14 +1,14 @@
 # Salário Mínimo e Teto do RGPS — Fontes, Validação e Ressalvas
 
-Implementação: `scripts/salario_minimo.py` (tabela estática + API `get_salario_minimo`/`get_teto_rgps`) e `scripts/parametros_externos.py` (busca externa).
+Implementação: `skills/esp-previdenciario/scripts/salario_minimo.py` (tabela estática + API `get_salario_minimo`/`get_teto_rgps`) e `parametros_externos.py` (busca externa), no mesmo pacote. Testes: `módulo local`.
 
 ## 1. Camadas
 
 | Competência | Origem | Status |
 |---|---|---|
 | ≤ `ULTIMA_COMPETENCIA_ESTATICA` (hoje `12/2026`) | tabela estática conferida | definitiva |
-| posterior, confirmada | cache do usuário (`parametros_rgps.json`) ou fonte externa | definitiva (não reconsulta) |
-| posterior, sem confirmação | último valor conhecido | **provisória** → aviso na saída em `avisos` |
+| posterior, confirmada | cache (`parametros_rgps.json`) ou fonte externa | definitiva (não reconsulta) |
+| posterior, sem confirmação | último valor conhecido | **provisória** → aviso no terminal (`AVISO:`) e em "Observações Legais" da aba RMI |
 
 S.M. antes de 01/1988 → `0.0` (fora da tabela; razão "x S.M." sai "-"). Teto antes de 07/1994 → `N/A`.
 
@@ -32,7 +32,7 @@ S.M. antes de 01/1988 → `0.0` (fora da tabela; razão "x S.M." sai "-"). Teto 
 
 ## 4. Cache e variáveis de ambiente
 
-- `<cache>/parametros_rgps.json`; `<cache>` = `%LOCALAPPDATA%\cnis-calculator` (Windows), `$XDG_CACHE_HOME`/`~/.cache/cnis-calculator` (Linux/macOS). Fora da pasta da skill (plugin pode ser somente leitura).
+- `cache temporário do sistema (`gabju_cnis_cache`)parametros_rgps.json` (raiz do cofre; recriável, fora do git — cada máquina tem o seu).
 - `CNIS_CALCULATOR_CACHE_DIR` → troca a pasta. `CNIS_CALCULATOR_OFFLINE=1` → sem rede (só estática + cache).
 - Valor errado gravado no cache → apagar a entrada em `parametros_rgps.json`; a próxima execução reconsulta.
 
@@ -47,4 +47,4 @@ Conferência de 24/09/2026: IBGE ("Evolução do salário mínimo", com decreto/
 
 ## 6. Estender a tabela estática
 
-Opcional (a busca externa dispensa): acrescentar a vigência em `VIGENCIAS_REAL`/`VIGENCIAS_TETO_REAL` com o ato normativo em comentário, avançar `ULTIMA_COMPETENCIA_ESTATICA` e incluir o caso na suíte de testes.
+Opcional (a busca externa dispensa): acrescentar a vigência em `VIGENCIAS_REAL`/`VIGENCIAS_TETO_REAL` com o ato normativo em comentário, avançar `ULTIMA_COMPETENCIA_ESTATICA`, incluir o caso em `módulo local` e rodar os testes (`módulo local`).

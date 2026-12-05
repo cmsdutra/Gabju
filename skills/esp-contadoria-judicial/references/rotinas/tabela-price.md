@@ -8,7 +8,7 @@ PMT (prestação) = P × i / (1 − (1 + i)⁻ⁿ), em que P é o principal, i a
 
 ## O que a rotina verifica
 
-`scripts/rotinas/tabela_price.py verificar` recalcula, a partir do principal, da taxa e do número de parcelas contratados, a tabela Price esperada, e compara linha a linha contra uma tabela informada (CSV), apontando divergências em saldo inicial, juros, amortização, prestação ou saldo final acima da tolerância definida.
+`scripts/contadoria.py price verificar` recalcula, a partir do principal, da taxa e do número de parcelas contratados, a tabela Price esperada, e compara linha a linha contra uma tabela informada (CSV), apontando divergências em saldo inicial, juros, amortização, prestação ou saldo final acima da tolerância definida.
 
 ## Como interpretar divergências
 

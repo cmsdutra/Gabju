@@ -21,19 +21,23 @@ A recuperação da leitura não substitui a extração canônica de CNIS exigida
 ## Fluxo obrigatório de cálculo
 
 1. Confira legibilidade, completude e tipo dos anexos.
-2. Execute `scripts/extrair_cnis.py` para converter PDF, TXT ou JSON em JSON canônico.
-3. Compare `avisos_extracao` e amostras dos vínculos/remunerações com o documento original; corrija o JSON somente com base verificável.
+2. Execute `scripts/extrair_cnis.py "<extrato.pdf|.txt|.json>" [--out <json>] [--no-cache]` para converter PDF (nativo ou escaneado), TXT (rotulado ou posicional) ou JSON em JSON canônico. Sem Tesseract/OCR disponível, transcreva visualmente para `.txt` ou monte o `.json` canônico e rode o extrator.
+3. Compare `avisos_extracao` e amostras dos vínculos/remunerações com o documento original; corrija o JSON somente com base verificável. Havendo período especial justificado (PPP/LTCAT/orientação), acrescente `"especialidade": [{"inicio": "DD/MM/AAAA", "fim": "DD/MM/AAAA", "fator": 1.4, "atividade_anos": 25, "fundamento": "..."}]` ao vínculo no JSON (após 12/11/2019 o motor aplica fator 1 sem conversão).
 4. Obtenha DER, sexo e expectativa de sobrevida quando necessários. Trate parâmetros ausentes como pendências, sem inferência pelo nome.
-5. Execute `scripts/analisar_cnis.py <json> [--der DD/MM/AAAA] [--competencia-mps MM/AAAA] [--sexo M|F] [--expectativa-sobrevida N]`. Use `--sem-rmi` quando a demanda se limitar ao tempo.
+5. Execute o cálculo determinístico:
+   - **Análise em JSON / síntese no chat (sempre disponível, só stdlib):** `scripts/analisar_cnis.py <json> [--der DD/MM/AAAA] [--competencia-mps MM/AAAA] [--sexo M|F] [--expectativa-sobrevida N] [--sem-rmi]`.
+   - **Planilha previdenciária completa (`.xlsx`, requer `openpyxl`):** `scripts/gerar_planilha_cnis.py <json> [--der DD/MM/AAAA] [--competencia-mps MM/AAAA] [--out-dir <pasta>] [--ec103-transicao --sexo M|F [--expectativa-sobrevida N]]` — gera abas `Quadro-Resumo` (inclui Aposentadoria Especial / ADI 6309 quando houver `especialidade`), `Tempo de Contribuição` (fórmulas vivas + 15 linhas pré-formatadas para vínculos manuais), `RMI` e `Parâmetros`.
 6. Confira totais, sobreposições, indicadores e competências contra o extrato.
 7. Apresente no chat uma síntese técnica, distinguindo resultado aritmético de conclusão jurídica.
-8. Somente sob pedido expresso de relatório, repita com `--relatorio --out <arquivo.md>` e use a estrutura de `assets/relatorio-tecnico.md`.
+8. **Entregas opcionais sob pedido expresso:**
+   - Relatório técnico em Markdown → `scripts/analisar_cnis.py ... --relatorio --out <arquivo.md>` seguindo `assets/relatorio-tecnico.md`.
+   - PDF para juntada a partir da planilha `.xlsx` (requer LibreOffice/`soffice`) → `scripts/pdf_judicial.py "<planilha.xlsx>" [--out <pdf>]`. Nunca gere em sequência automática; informe o bloqueio se `soffice` não estiver disponível.
 
 ## Limites
 
-- Produza saída estruturada em JSON ou relatório Markdown. A skill não oferece formatos tabulares, PDF ou Word.
+- `.ods` e Google Sheets não estão implementados; informe o bloqueio em vez de tentar gerar.
 - O CNIS isolado não comprova atividade especial. Examine os documentos e o regime probatório vigente no período; orientação expressa pode fixar uma premissa de cálculo, mas não substitui prova nem autoriza apresentar hipótese como reconhecimento jurídico.
-- O motor calcula fatores informados, mas não decide a especialidade, não valida o limite temporal da conversão e não automatiza os requisitos ou a RMI da aposentadoria especial. A análise jurídica cabe ao fluxo próprio; não use o resultado de aposentadoria comum como resposta automática sobre aposentadoria especial.
+- O motor calcula fatores informados e projeta datas/transições, mas não decide a especialidade nem substitui o exame jurídico da prova.
 - Exponha todas as regras de transição calculáveis, sem eleger automaticamente a mais vantajosa.
 - Preserve como pendência qualquer DER, sexo, expectativa de sobrevida, remuneração ou índice ausente/ilegível.
 - Destaque indicadores, divergências e fatores desatualizados que dependam de conferência humana.
@@ -41,8 +45,10 @@ A recuperação da leitura não substitui a extração canônica de CNIS exigida
 ## Recursos
 
 - `references/tempo-especial.md`: leia para reconhecimento de especialidade, PPP/LTCAT, EPI, conversão, aposentadoria especial ou aplicação da ADI 6309.
-- `scripts/extrair_cnis.py`: extração determinística e normalização; use sempre antes do cálculo, salvo JSON canônico já conferido.
-- `scripts/analisar_cnis.py`: cálculo e serialização determinísticos; use sempre para totais, RMI e transições.
+- `scripts/extrair_cnis.py`: extração determinística (PDF nativo/escaneado, TXT ou JSON) e normalização; use sempre antes do cálculo, salvo JSON canônico já conferido.
+- `scripts/analisar_cnis.py`: cálculo e serialização determinísticos em JSON/Markdown (stdlib); use para síntese rápida ou relatório técnico.
+- `scripts/gerar_planilha_cnis.py`: gera a planilha `.xlsx` com fórmulas vivas, regras de transição e projeção de aposentadoria especial (requer `openpyxl`).
+- `scripts/pdf_judicial.py`: converte a planilha `.xlsx` em PDF formatado para juntada (opcional, sob pedido expresso; requer LibreOffice).
 - `references/regras-calculo.md`: leia ao explicar metodologia, resolver divergência ou avaliar regra de transição.
 - `references/mps-indices-spec.md`: leia quando houver RMI, dúvida sobre fatores ou necessidade de atualizar a competência MPS.
 - `references/parametros-rgps-spec.md`: leia quando salário mínimo, teto ou avisos de parâmetros afetarem o resultado.

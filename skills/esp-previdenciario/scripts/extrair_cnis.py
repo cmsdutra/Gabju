@@ -1,9 +1,8 @@
-"""
-extrair_cnis.py - Módulo 1 (Extração) da skill cnis-calculator.
+"""Módulo 1 (Extração) do motor de CNIS — `CLI cnis extrair`.
 Ingestão de Extratos CNIS em qualquer formato de entrada (.pdf nativo/escaneado com OCR local,
 .txt já extraído por outro meio, ou .json já estruturado) e geração do JSON canônico
 (filiado + vínculos + remunerações, com "especialidade" opcional por vínculo) — a única saída
-deste módulo. O módulo 2 (analisar_cnis.py) consome exclusivamente esse JSON.
+deste módulo. O módulo 2 (`CLI cnis calcular`) consome exclusivamente esse JSON.
 
 Absorve toda a carga cognitiva de reconhecimento de padrão (OCR, tabela posicional, texto
 rotulado 1-campo-por-linha); o módulo 2 é determinístico e não faz ingestão.
@@ -14,20 +13,22 @@ import sys
 import json
 import argparse
 
-from cnis_parser import parse_cnis_pdf, parse_cnis_text_file
+from leitura import parse_cnis_pdf, parse_cnis_text_file
 
 
-def main():
+def main(argv=None):
+    """Lê os argumentos, extrai o CNIS e grava o JSON canônico."""
     parser = argparse.ArgumentParser(
-        description="Módulo 1 (Extração) da skill cnis-calculator: ingere um Extrato CNIS "
+        prog="CLI cnis extrair",
+        description="Módulo 1 (Extração): ingere um Extrato CNIS "
                      "(.pdf nativo/escaneado, .txt já extraído, ou .json já estruturado) e grava "
-                     "o JSON canônico usado como entrada do módulo 2 (analisar_cnis.py)."
+                     "o JSON canônico usado como entrada do módulo 2 (CLI cnis calcular)."
     )
     parser.add_argument("input_path", help="Caminho do Extrato CNIS: .pdf, .txt (texto já extraído por outro meio, ex. transcrição multimodal) ou .json (já estruturado, usado como pass-through/validação).")
     parser.add_argument("--out", default=None, help="Caminho do JSON canônico de saída. Padrão: <nome_do_arquivo>_cnis.json no mesmo diretório do arquivo de entrada.")
-    parser.add_argument("--no-cache", action="store_true", help="Ignora e sobrescreve o cache de OCR (.cnis_cache ao lado do PDF) — força reextração completa.")
+    parser.add_argument("--no-cache", action="store_true", help="Ignora o cache de OCR (cache temporário de OCR na raiz do cofre) e refaz o OCR.")
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     input_path = os.path.abspath(args.input_path)
     if not os.path.exists(input_path):
@@ -66,8 +67,4 @@ def main():
     for aviso in cnis_data.get("avisos_extracao", []):
         print(f"AVISO: {aviso}")
     print("Para anotar fator de especialidade (1.4/1.2 etc.), edite manualmente o campo \"especialidade\" do(s) vínculo(s) relevante(s) neste JSON antes de rodar o módulo 2.")
-    print("Módulo 2 (cálculo): python3 analisar_cnis.py \"" + out_path + "\" [--der DD/MM/AAAA] [--sexo M|F] [--expectativa-sobrevida <anos>] [--sem-rmi] [--relatorio]")
-
-
-if __name__ == "__main__":
-    main()
+    print("Módulo 2 (cálculo): CLI cnis calcular \"" + out_path + "\" [--der DD/MM/AAAA] [--ec103-transicao --sexo M|F [--expectativa-sobrevida <anos>]]")

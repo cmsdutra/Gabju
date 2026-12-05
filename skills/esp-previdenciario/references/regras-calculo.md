@@ -28,11 +28,15 @@ Este documento especifica o regramento técnico e normativo adotado pela skill p
 - Prevalece o último dia da competência da `Últ. Remun.` do próprio CNIS.
 - A DER (`--der`) só fecha o vínculo que não tem Data Fim nem `Últ. Remun.` — ela é corte operacional, não prova de que o vínculo seguiu ativo até ela. Sem essa ordem, vínculos antigos sem baixa no CNIS seriam esticados até a DER (tempo inexistente).
 
+### 1.5. Carência
+- Carência = nº de **competências distintas** (concomitância conta 1 vez): até 12/11/2019, todo mês com vínculo (ainda que parcial); a partir de 13/11/2019, só competência apta (remuneração consolidada >= S.M.).
+- Fator de especialidade não entra (carência não admite conversão). Implementado em `apurar_carencia`; valor fixo no Quadro-Resumo — linhas de expansão manual não o atualizam.
+
 ---
 
 ## 2. Tratamento de Concomitância e Sobreposições
 
-Implementado deterministicamente em `calcular_vinculos`; a saída detalha cada segmento e o desconto aplicado.
+Implementado igual na planilha (fórmulas vivas da aba `Tempo de Contribuição`) e em `calcular_vinculos`; os dois têm de coincidir.
 
 1. **Linhas**: cada vínculo vira uma ou mais linhas (cortes na Reforma e nos períodos de fator de especialidade), sempre a partir da data de início original, na ordem dos vínculos. A linha de cima tem prioridade.
 2. **Cobertura da linha** (colunas ocultas P/Q): em mês cheio, o mês inteiro (dia 1 ao último dia) de cada competência; em dias corridos, de Data Início a Data Fim.
@@ -73,7 +77,7 @@ Implementado deterministicamente em `calcular_vinculos`; a saída detalha cada s
 
 > **Aviso de uso jurídico**: os números de artigo abaixo seguem a sistematização doutrinária usual da EC 103/2019. Confira-os contra o texto oficial da emenda antes de citá-los em peça formal. As tabelas numéricas (pontos, idade mínima, percentuais de coeficiente) são parâmetros normativos estáveis e amplamente consolidados — alta confiabilidade.
 
-Implementado em `_pontos_minimos_ec103`, `_idade_minima_progressiva_ec103`, `calcular_fator_previdenciario` e `analisar_transicoes_ec103` (`scripts/_cnis_engine.py`), expostos por `scripts/analisar_cnis.py`. Exige `sexo` explícito (nunca inferido).
+Implementado em `_pontos_minimos_ec103`, `_idade_minima_progressiva_ec103`, `calcular_fator_previdenciario` e `analisar_transicoes_ec103` (`skills/esp-previdenciario/scripts/calculo.py`). Exige `sexo` explícito (nunca inferido).
 
 ### 5.1. Regra de Pontos
 - Tempo mínimo de contribuição: 30 anos (mulher) / 35 anos (homem). Carência: 180 contribuições.
@@ -104,7 +108,7 @@ Implementado em `_pontos_minimos_ec103`, `_idade_minima_progressiva_ec103`, `cal
   - Mulher: 56 (2019) → 62 (estabiliza).
   - Homem: 61 (2019) → 65 (estabiliza).
 - Tempo mínimo: 30a (mulher) / 35a (homem). Carência: 180.
-- Coeficiente: reaproveita a fórmula da Regra Geral — 60% + 2%/ano de tempo de contribuição acima de 20 anos.
+- Coeficiente: reaproveita a fórmula da Regra Geral — 60% + 2%/ano **completo** (365 dias) de tempo de contribuição acima de 20 anos; fração de ano não gera acréscimo (vale p/ 5.5 e 5.8).
 - **Status**: totalmente implementado.
 
 ### 5.5. Regra Permanente (Ordinária, pós-EC103 — não é regra de transição)
@@ -114,7 +118,7 @@ Implementado em `_pontos_minimos_ec103`, `_idade_minima_progressiva_ec103`, `cal
 - **Status**: totalmente implementado. Incluída junto às 4 regras de transição na análise comparativa do Quadro-Resumo (item 5.6), já que concorre com elas.
 
 ### 5.6. Análise Comparativa — Sem Eleição Automática de "Melhor Regra"
-- O Quadro-Resumo mostra as 5 regras (4 de transição + a Regra Permanente) lado a lado, cada uma com: situação de elegibilidade na DER, data de cumprimento (já atingida ou projetada), e RMI estimada com o coeficiente correto daquela regra especificamente (não a fórmula única da Regra Geral).
+- O Quadro-Resumo mostra as 5 regras (4 de transição + a Regra Permanente), precedidas da Aposentadoria Especial quando houver `especialidade` (5.8), lado a lado, cada uma com: situação de elegibilidade na DER, data de cumprimento (já atingida ou projetada), e RMI estimada com o coeficiente correto daquela regra especificamente (não a fórmula única da Regra Geral).
 - Linhas de regras já elegíveis/cumpridas são destacadas em verde claro no Quadro-Resumo, para identificação visual rápida.
 - A ferramenta **não elege automaticamente** uma regra como "mais vantajosa" — a decisão de qual regra utilizar cabe ao operador/advogado, considerando o caso concreto (ex.: prioridade do cliente entre data de elegibilidade mais próxima ou maior RMI).
 
@@ -124,12 +128,21 @@ Implementado em `_pontos_minimos_ec103`, `_idade_minima_progressiva_ec103`, `cal
 - Na Regra de Pontos, idade e tempo avançam juntos (1 ano de idade + 1 ano de tempo por ano corrido), então os pontos sobem 2/ano; a projeção usa a tabela de pontos vigente no ano da DER — se a data projetada cruzar virada de ano, o requisito de pontos pode mudar e deve ser revisado manualmente.
 - A RMI estimada por regra usa a média do PBC apurada **na DER** (não projetada) — a projeção de valores futuros de PBC introduziria hipóteses adicionais fora do escopo da skill.
 
+### 5.8. Aposentadoria Especial — art. 19, § 1º, I, sem idade mínima (ADI 6309)
+- Só aparece com `especialidade` anotada (seção 6); 1ª linha da análise comparativa. Implementado em `apurar_tempo_especial` + `analisar_aposentadoria_especial`.
+- **ADI 6309**: inconstitucional a idade mínima do art. 19, § 1º, I, "a"–"c"; constitucionais a vedação de conversão (art. 25, § 2º) e o cálculo do art. 26, § 2º, IV.
+- Requisitos: tempo especial efetivo (dias líquidos **sem** fator) >= `atividade_anos` × 365 + carência 180. Atividades distintas (15/20/25) somadas sem conversão entre si, c/ requisito da maior — aviso p/ revisão.
+- Data do requisito: percorre os segmentos especiais em ordem cronológica até o dia em que o acumulado alcança o exigido (proporcional dentro do segmento → "≈"). Não alcançado + último segmento especial terminando no fim de vínculo ativo → **previsão** = fim do vínculo + meses cheios de 30 dias faltantes (exposição continuada). Exposição encerrada → sem previsão.
+- Coeficiente: 60% + 2%/ano completo de TC **simples** (sem conversão) acima de 20a; acima de 15a p/ mulher ou atividade de 15 anos (art. 26, § 5º). Variante com o acréscimo da conversão pré-reforma vai na observação, como tese.
+- Observações fixas: Tema 709/STF (afastamento da atividade nociva), conferir modulação da ADI 6309, regra de pontos do art. 21 não modelada.
+
 ---
 
 ## 6. Fator de Especialidade (Conversão de Tempo Especial em Comum)
 
 - **Opcional, anotado manualmente** pelo usuário no JSON canônico (módulo 1), já que o CNIS não traz essa informação — depende de prova externa (PPP, LTCAT, laudo pericial etc.).
-- Schema por vínculo: `"especialidade": [{"inicio": "DD/MM/AAAA", "fim": "DD/MM/AAAA", "fator": 1.4, "fundamento": "PPP nº..."}]`. Vínculo sem o campo mantém fator 1.0 (comportamento padrão, sem conversão).
+- Schema por vínculo: `"especialidade": [{"inicio": "DD/MM/AAAA", "fim": "DD/MM/AAAA", "fator": 1.4, "atividade_anos": 25, "fundamento": "PPP nº..."}]`. Vínculo sem o campo mantém fator 1.0 (comportamento padrão, sem conversão). `atividade_anos` (15/20/25, padrão 25) alimenta a seção 5.8.
 - **Cálculo**: o vínculo é quebrado em segmentos cronológicos exatos nos pontos de corte da Reforma (13/11/2019) e dos períodos de especialidade informados — cada segmento fica com fase (pré/pós-reforma) e fator homogêneos, é apurado normalmente (dias corridos ou mês cheio, conforme a fase) e o resultado é multiplicado pelo fator do próprio segmento (1.0 fora de período especial). Sem estimativa proporcional — o corte é exato por data.
-- Exibido na saída estruturada como um item por segmento: `Dias Líquidos = ARRED((Dias Brutos - Concomit.) × Fator)`. Todos os segmentos usam suas datas reais; a sobreposição é descontada em `concomitancia` (seção 2), e o fator incide só sobre o tempo líquido do segmento.
-- **Análise jurídica anterior ao cálculo**: siga [tempo-especial.md](tempo-especial.md) para decidir o enquadramento e a possibilidade de conversão, inclusive à luz da ADI 6309. O motor só multiplica os fatores informados e não valida esses requisitos. Não anote fator maior que 1 em período cuja conversão seja vedada; mantenha a contagem da exposição especial separada do tempo comum convertido. Confira também a inclusão do dia-limite legal: o corte interno do motor em 13/11/2019 não resolve, por si, essa questão.
+- **Pós-reforma (art. 25, § 2º, EC 103/2019)**: segmento a partir de 13/11/2019 recebe fator 1 qualquer que seja o `fator` informado, mas continua marcado especial (rótulo "[Especial, sem conversão]") e conta no tempo especial da seção 5.8.
+- Exibido na aba `Tempo de Contribuição` como uma linha por segmento, com a coluna **Fator** logo após "Concomit." e antes de "Dias Líquidos": `Dias Líquidos = ARRED((Dias Brutos - Concomit.) × Fator)`. Todos os segmentos usam suas datas reais (sem ajuste de início por sobreposição); a sobreposição é descontada ao vivo em Concomit. (seção 2), e o fator incide só sobre o tempo líquido do segmento.
+- **Aviso de uso jurídico**: a conversão de tempo especial em comum tem requisitos próprios (art. 25 da EC 103/2019 e legislação correlata) que devem ser conferidos pelo profissional antes de uso formal — a skill só executa a multiplicação aritmética sobre o período informado, não avalia o enquadramento legal da especialidade em si.

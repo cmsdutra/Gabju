@@ -1,0 +1,61 @@
+{
+  "cache": {
+    "caminho_relativo": "triagem.sqlite",
+    "ttl_horas": {
+      "anvisa": 24,
+      "cmed": 24,
+      "conitec": 24,
+      "pcdt": 24,
+      "rename": 168,
+      "enatjus": 6
+    }
+  },
+  "http": {
+    "user_agent": "Gabju-TriagemSaude/1.0 (+https://www.gov.br/saude)",
+    "timeout_segundos": 25,
+    "timeout_download_segundos": 90,
+    "max_tentativas": 3,
+    "backoff_base_segundos": 1.5,
+    "intervalo_enatjus_segundos": 0.6
+  },
+  "fontes": {
+    "anvisa": {
+      "url_csv": "https://dados.anvisa.gov.br/dados/DADOS_ABERTOS_MEDICAMENTOS.csv",
+      "encoding": "latin-1",
+      "delimitador": ";",
+      "portal_consulta": "https://consultas.anvisa.gov.br/#/medicamentos/",
+      "portal_bulario": "https://consultas.anvisa.gov.br/#/bulario/"
+    },
+    "cmed": {
+      "url_csv": "https://dados.anvisa.gov.br/dados/TA_PRECO_MEDICAMENTO.csv",
+      "encoding": "utf-8-sig",
+      "delimitador": ";",
+      "cap_percentual": 21.53,
+      "portal_cmed": "https://www.gov.br/anvisa/pt-br/assuntos/medicamentos/cmed/precos"
+    },
+    "conitec": {
+      "url_demandas_json_zip": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CONITEC/json/Controle_de_Demandas_da_Conitec.json.zip",
+      "url_pcdt_json_zip": "https://s3.sa-east-1.amazonaws.com/ckan.saude.gov.br/CONITEC/json/pcdt.json.zip",
+      "url_rename_pdf": "https://bvsms.saude.gov.br/bvs/publicacoes/relacao_nacional_medicamentos_2024_2ed.pdf",
+      "portal_recomendacoes": "https://www.gov.br/conitec/pt-br/recomendacoes-da-conitec",
+      "portal_pcdt": "https://www.gov.br/conitec/pt-br/protocolos-clinicos-e-diretrizes-terapeuticas/ddt"
+    },
+    "enatjus": {
+      "url_base": "https://www.pje.jus.br/e-natjus/",
+      "url_pesquisa": "https://www.pje.jus.br/e-natjus/pesquisaPublica.php",
+      "url_buscar_principio": "https://www.pje.jus.br/e-natjus/api/buscar/principioAtivo",
+      "url_buscar_comercial": "https://www.pje.jus.br/e-natjus/api/buscar/medicamentoComercial",
+      "url_buscar_cid": "https://www.pje.jus.br/e-natjus/api/buscar/cid",
+      "url_listar": "https://www.pje.jus.br/e-natjus/api/pesquisaPublica/listar",
+      "url_nota_template": "https://www.pje.jus.br/e-natjus/notaTecnica-dados.php?idNotaTecnica={id}",
+      "janela_meses": 24,
+      "max_paginas_por_conclusao": 2,
+      "limite_exibicao": 20
+    }
+  },
+  "saida": {
+    "prefixo_arquivo": "Triagem",
+    "limite_caminho_relativo": 209,
+    "agente_padrao": "gabju"
+  }
+}

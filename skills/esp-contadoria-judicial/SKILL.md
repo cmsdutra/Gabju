@@ -1,95 +1,121 @@
 ---
 name: esp-contadoria-judicial
-description: Consultas de contadoria judicial federal (correção monetária, juros, custas, honorários, precatórios/RPV); calcula/confere juros compostos e tabelas de amortização (Price, SAC); consulta índices (Selic, IPCA-E, INPC, TR) via Manual CJF. Também usar como etapa interna de outra skill/fluxo.
+description: Consultas de contadoria judicial federal (correção monetária, juros, custas, honorários, precatórios/RPV); calcula/confere liquidações (Manual CJF 2026), taxa legal, juros compostos e tabelas de amortização (Price, SAC); consulta índices (Selic, IPCA-E, IPCA-15, INPC, TR).
 ---
 
-# /contadoria-judicial
+# /esp-contadoria-judicial
 
 ## Leitura dos anexos
 
-Quando precisar consultar anexos, tente primeiro a leitura direta. Se houver dificuldade concreta que impeça acessar o conteúdo necessário, acione $indexar-pdf somente para os PDFs afetados, informando a dificuldade observada. Tamanho e quantidade de páginas isolados não justificam indexação. Reutilize os textos recuperados e os diagnósticos ao retomar esta skill, preservando seu escopo e checkpoints.
+Quando precisar consultar anexos, tente primeiro a leitura direta. Se houver dificuldade concreta que impeça acessar o conteúdo necessário, acione `$indexar-pdf` somente para os PDFs afetados, informando a dificuldade observada. Tamanho e quantidade de páginas isolados não justificam indexação. Reutilize os textos recuperados e os diagnósticos ao retomar esta skill, preservando seu escopo e checkpoints.
 
-Esta skill responde a consultas técnicas de contadoria judicial na Justiça Federal, combinando três fontes: a wiki normativa do manual de cálculos, a consulta a bases oficiais de índices econômicos e um conjunto de rotinas de cálculo/verificação, cada uma em seu próprio script e (quando necessário) sua própria referência — carregados sob demanda, apenas quando a rotina em questão é usada. Quando a consulta é direta do usuário, o produto é um **parecer estruturado**; quando a skill é acionada por outra skill/fluxo como etapa de verificação de cálculo, o produto é apenas o resultado técnico necessário, sem o formato de parecer (ver Passo 1).
+Esta skill responde a consultas técnicas de contadoria judicial na Justiça Federal, combinando três fontes: o **Manual de Cálculos da Justiça Federal (CJF 2026 — Res. CJF n. 990/2026)** empacotado em `references/manual-de-calculos-2026/`, a consulta a bases oficiais de índices econômicos (Bacen/SGS ou dados fornecidos) e o motor determinístico em `scripts/contadoria.py`. Quando a consulta é direta do usuário, o produto é um **parecer estruturado**; quando a skill é acionada por outra skill/fluxo como etapa de verificação de cálculo, o produto é apenas o resultado técnico necessário, sem o formato de parecer (ver Passo 1).
 
 ## Fluxo de Execução
 
 ### Passo 1 — Classificar a consulta e o modo de resposta
 
-Primeiro, identifique **quem está consultando e para quê**, pois isso determina o formato da entrega:
+Identifique **quem está consultando e para quê**:
 
 - **Consulta direta** — o usuário pergunta diretamente à contadoria (ex.: "qual índice incide nessa liquidação?", "elabore o cálculo desses juros", "quanto fica esse valor atualizado?"). A entrega é o **parecer estruturado** (Passo 5).
-- **Uso interno por outra skill/fluxo** — esta skill foi acionada como etapa de uma tarefa maior, tipicamente para conferir ou apurar um cálculo dentro de uma minuta que outra skill está redigindo (ex.: uma futura skill de fundamentação e análise processual verificando se o valor de uma condenação/atualização citado nos autos está correto). Nesse caso **não produza um parecer formal** — entregue apenas o resultado técnico necessário (índice/valor usado, memória de cálculo, conclusão objetiva), no formato que a tarefa chamadora precisar incorporar. O template de parecer (`assets/templates/parecer.md`) não deve ser imposto nessa hipótese.
+- **Uso interno por outra skill/fluxo** — esta skill foi acionada como etapa de uma tarefa maior (ex.: conferir um cálculo dentro de uma minuta). Nesse caso **não produza um parecer formal** — entregue apenas o resultado técnico necessário (índice/valor usado, memória de cálculo, conclusão objetiva).
 
-Em caso de dúvida sobre qual dos dois modos se aplica, verifique se a pergunta veio do usuário em linguagem natural (consulta direta) ou se veio de instruções/contexto de outra skill pedindo um insumo específico (uso interno).
+Em seguida, identifique qual(is) elemento(s) a consulta exige:
 
-Em seguida, identifique qual(is) elemento(s) a consulta exige, em qualquer um dos dois modos:
+1. **Orientação normativa** — qual índice, taxa de juros, honorário ou procedimento incide em determinado tipo de ação/liquidação. Resolve-se consultando o Manual de Cálculos 2026 (Passo 2).
+2. **Dado de índice atualizado** — o valor numérico de um índice (Selic, IPCA-E, IPCA-15, INPC, TR, poupança etc.) para um período específico, ainda não fornecido pelo usuário nem constante dos autos (Passo 3).
+3. **Cálculo aritmético ou verificação de regularidade** — aplicar coeficientes, juros, taxa legal ou honorários, ou conferir tabela de amortização (Passo 4).
 
-1. **Orientação normativa** — qual índice, taxa de juros, honorário ou procedimento incide em determinado tipo de ação/liquidação. Resolve-se consultando a wiki em `references/manual-de-calculos-2025/`.
-2. **Dado de índice atualizado** — o valor numérico de um índice (Selic, IPCA-E, INPC, TR, poupança etc.) para um período específico, ainda não fornecido pelo usuário nem constante dos autos. Resolve-se consultando a fonte primária indicada em `references/indices-oficiais.md`; sem acesso à fonte, solicite o dado ao usuário.
-3. **Cálculo aritmético ou verificação de regularidade** — aplicar coeficiente(s), juros ou honorários sobre um valor principal, ou conferir se um cálculo/tabela de amortização já apresentado é regular, a partir de parâmetros já validados. Resolve-se com a rotina correspondente em `scripts/rotinas/` (ver Passo 4).
+### Passo 2 — Consultar o Manual de Cálculos (CJF 2026)
 
-A maioria das consultas combina os três. Não pule a classificação — ela determina quais dos passos seguintes são necessários.
+**Fonte normativa única**: Manual de Orientação de Procedimentos para os Cálculos na Justiça Federal, ed. 2026 (Res. CJF n. 990/2026), em `references/manual-de-calculos-2026/MCJF 2026 - <nota>.md`:
 
-### Passo 2 — Consultar a wiki normativa
+| Matéria | `<nota>` |
+|---|---|
+| Apresentação e Resolução CJF 990/2026 | `0 Apresentação e Resolução CJF 990-2026` |
+| Custas processuais | `1 Custas processuais` |
+| Dívida ativa da Fazenda Nacional (correção, juros, multas, encargos) | `2.1-2.3 Dívida fiscal da Fazenda Nacional` |
+| Contribuição previdenciária, Funrural, FGTS (dívida), Incra, II | `2.4 Dívidas fiscais específicas` |
+| Tributos extintos, conselhos profissionais, foro/laudêmio, multas administrativas, falência | `2.5-2.9 Demais dívidas fiscais e não tributárias` |
+| Títulos extrajudiciais e contratos (CEF, ECT, Conab) | `3 Dívidas diversas` |
+| Liquidação — regras comuns (principal, expurgos, deflação, honorários, custas, multas, imputação) | `4.1 Liquidação de sentença - Diretrizes gerais` |
+| Ações condenatórias em geral (servidores, dano moral, ato ilícito) | `4.2 Ações condenatórias em geral` |
+| Benefícios previdenciários/assistenciais | `4.3 Benefícios previdenciários` |
+| Repetição de indébito tributário | `4.4 Repetição de indébito tributário` |
+| Desapropriação direta | `4.5 Desapropriações diretas` |
+| Desapropriação indireta | `4.6 Desapropriações indiretas` |
+| Ações trabalhistas | `4.7 Ações trabalhistas` |
+| FGTS (liquidação) | `4.8 FGTS` |
+| Cadernetas de poupança | `4.9 Cadernetas de poupança` |
+| Precatório/RPV — requisição complementar/suplementar | `5 Requisições de pagamento` |
 
-Comece sempre por `references/manual-de-calculos-2025/index.md` para localizar o capítulo/item pertinente ao tipo de ação ou dívida em questão. Siga os links internos (`Veja também`) até encontrar a orientação específica sobre o indexador, a taxa de juros, os honorários ou o procedimento de cálculo (resumido/detalhado) aplicáveis.
+Regras de leitura:
+1. Leia apenas o item pertinente (inclusive as NOTAS do item) e siga as remissões internas.
+2. Comentário `<!-- provável: … -->` indica erro material provável do manual → aplique o conteúdo provável e aponte a divergência na entrega.
+3. Cite o capítulo e o item consultado na entrega.
 
-Se o título judicial (sentença/acórdão) fornecido pelo usuário definir critério diferente do manual, **prevalece o título judicial** — o manual é orientação subsidiária, não vinculante (ver nota na página raiz da wiki).
-
-Se a wiki não cobrir a hipótese ou houver ambiguidade relevante, informe o usuário em vez de decidir por conta própria.
+Título judicial (sentença/acórdão) com critério diverso do manual → **prevalece o título**; o manual é orientação subsidiária. Hipótese não coberta ou ambiguidade relevante → informe o usuário.
 
 ### Passo 3 — Obter dados de índices oficiais (quando necessário)
 
-Se a consulta exigir valor atual ou histórico não fornecido, identifique o índice, o período exato e se o cálculo exige variação por competência ou dados brutos para coeficiente acumulado. Consulte a fonte primária indicada em `references/indices-oficiais.md` quando o ambiente oferecer acesso à web.
+Índice não fornecido pelo usuário nem constante dos autos → consulta direta à fonte primária pelo motor (`scripts/contadoria.py`, API pública do Bacen/SGS; a saída traz URL e data/hora da consulta para citar). Os comandos `liquidacao` e `juros` já buscam os índices necessários quando há acesso à rede.
 
-Registre a fonte, a data da consulta, a série utilizada, a unidade e o período. Se não houver acesso à fonte oficial ou o dado não puder ser confirmado, peça ao usuário a tabela ou os valores e suspenda apenas a etapa numérica dependente deles.
-
-**Nunca estime, arredonde de memória ou "complete" um valor de índice não confirmado.**
+- Apelidos, códigos SGS, índices fora do SGS (indexadores extintos, tabelas do CJF) e defasagem de competência → [índices oficiais](references/indices-oficiais.md).
+- **Ambiente sem acesso à rede (offline)**: se a chamada ao SGS falhar por restrição de rede do ambiente, informe a limitação claramente, peça os valores oficiais ao usuário (ou um JSON compatível com `--indices <arquivo>`) e execute o cálculo com os dados fornecidos. Nunca invente, estime ou aproxime um índice.
 
 ### Passo 4 — Executar a rotina de cálculo
 
-Cada operação de cálculo/verificação é uma **rotina independente** em `scripts/rotinas/` — não há um script único acumulando tudo. Identifique apenas a rotina necessária para a consulta atual; não é preciso ler os scripts nem as referências das demais rotinas.
+Toda aritmética passa pelo programa — tanto na **realização** quanto na **conferência** de cálculos. Na conferência de cálculo apresentado nos autos, refaça-o com os parâmetros do título/manual e compare linha a linha, reportando valor esperado × informado e a origem de cada divergência.
 
-| Rotina | Uso | Script | Referência (ler apenas se for usar esta rotina) |
-|---|---|---|---|
-| Coeficiente de correção monetária | Encadear variações percentuais mensais em um coeficiente acumulado | `scripts/rotinas/coeficiente.py` | — (autoexplicativo via `--help`) |
-| Atualização monetária | Aplicar coeficiente + juros + honorários sobre um principal, no padrão de tabela do manual | `scripts/rotinas/atualizacao_monetaria.py` | — (autoexplicativo via `--help`) |
-| Juros simples | Juros simples dado taxa mensal e número de meses | `scripts/rotinas/juros_simples.py` | — (autoexplicativo via `--help`) |
-| Juros compostos | Calcular montante composto, ou verificar se um montante informado é compatível com juros simples/compostos | `scripts/rotinas/juros_compostos.py` | `references/rotinas/juros-compostos.md` |
-| Tabela Price | Gerar a tabela Price esperada, ou verificar uma tabela informada contra ela | `scripts/rotinas/tabela_price.py` | `references/rotinas/tabela-price.md` |
-| Tabela SAC | Gerar a tabela SAC esperada, ou verificar uma tabela informada contra ela | `scripts/rotinas/tabela_sac.py` | `references/rotinas/tabela-sac.md` |
-| Verificação genérica de tabela | Conferir a regularidade interna de uma tabela de amortização sem presumir o sistema (Price/SAC/outro) | `scripts/rotinas/verificar_tabela.py` | `references/rotinas/verificacao-de-tabela.md` |
+Programa único (apenas biblioteca padrão do Python 3.10+): [contadoria.py](scripts/contadoria.py).
 
-Rode `python3 scripts/rotinas/<arquivo>.py --help` (ou `<subcomando> --help`) para confirmar os parâmetros exatos de qualquer rotina. As rotinas de verificação de tabela (`tabela_price.py`, `tabela_sac.py`, `verificar_tabela.py`) recebem a tabela a conferir como um CSV com cabeçalho `periodo,saldo_inicial,juros,amortizacao,prestacao,saldo_final` — monte esse CSV a partir dos dados fornecidos pelo usuário antes de rodar a rotina.
+```text
+python3 skills/esp-contadoria-judicial/scripts/contadoria.py [opções globais] <comando> [opções]
+```
 
-Para cálculos que envolvam múltiplos períodos com regras diferentes (ex.: método detalhado de precatório complementar, com 3 fases de atualização), execute a rotina pertinente uma vez por fase e monte a tabela final combinando os resultados, no mesmo padrão dos exemplos do manual.
+Opções globais (antes do comando):
+- `--arredondamento truncar|arredondar` — padrão `truncar` (critério do manual: truncamento em cada etapa); `price`/`sac`/`verificar-tabela` usam `arredondar` (contratos). Em divergência de centavos na conferência, teste o outro modo antes de apontar erro.
+- `--formato tabela|csv|json` — `tabela` gera Markdown com números BR; `json`/`csv` para uso por outra skill.
+- `--salvar-indices <arquivo.json>` grava os índices usados (auditoria); `--indices <arquivo.json>` refaz o cálculo offline com esses mesmos valores.
 
-Ao concluir que uma tabela ou cálculo apresenta irregularidade, não presuma automaticamente a causa jurídica (ex.: anatocismo) — reporte o achado aritmético e, se for redigir parecer (Passo 5), remeta à wiki normativa ou ao usuário a qualificação jurídica do achado.
+Entradas: números `1.234,56` | `1234,56` | `1234.56` | `(21.000,00)`; competências `MM/AAAA`. Parâmetros exatos → `<comando> --help`.
+
+| Comando | Uso | Referência (ler só se usar) |
+|---|---|---|
+| `liquidacao --tipo 4.2-fazenda\|4.2-privado\|4.3 --parcela MM/AAAA=valor … \| --parcelas arq.csv --citacao MM/AAAA --base MM/AAAA [--honorarios-pct N] [--detalhar]` | Planilha completa com regras do Manual 2026 por período: correção, juros, Selic, taxa legal, consolidação, defasagem de competência. CSV: `competencia;valor` | — |
+| `juros --tipo … --inicio MM/AAAA --citacao MM/AAAA --base MM/AAAA` | Coeficiente e percentuais de uma competência + memória mês a mês | — |
+| `taxa-legal --indice ipca15\|inpc --inicio MM/AAAA --fim MM/AAAA` | Taxa legal mensal (Selic − índice, piso zero), tabela do item 4.3.2 | — |
+| `indice serie --indice <apelido\|código> --inicio --fim [--acumular]` · `indice fator-selic --competencia` · `indice apelidos` | Série do SGS; coeficiente acumulado; fator Selic 8 casas | [indices-oficiais.md](references/indices-oficiais.md) |
+| `coeficiente <var%> …` | Encadear variações informadas | — |
+| `atualizar --principal --coeficiente [--juros-pct] [--honorarios-pct]` | Principal × coeficiente + juros + honorários | — |
+| `juros-simples --principal --taxa-mensal-pct --meses` | J = P × i × n | — |
+| `juros-compostos calcular\|verificar …` | Montante composto; montante informado × regimes | [juros-compostos.md](references/rotinas/juros-compostos.md) |
+| `price gerar\|verificar …` · `sac gerar\|verificar …` | Tabela esperada / conferência de tabela informada | [tabela-price.md](references/rotinas/tabela-price.md) · [tabela-sac.md](references/rotinas/tabela-sac.md) |
+| `verificar-tabela --tabela arq.csv [--principal] [--taxa-mensal-pct]` | Consistência interna sem presumir o sistema | [verificacao-de-tabela.md](references/rotinas/verificacao-de-tabela.md) |
+| `honorarios --base valor --salario-minimo v\|--data-sm MM/AAAA --percentuais "I;II;III;IV;V"` | Art. 85, §§ 3º e 5º, CPC — faixas escalonadas | — |
+| `selftest` | Reproduz os exemplos do Manual CJF 2026 (offline) | — |
+
+- `liquidacao` cobre os itens 4.2 (Fazenda e não Fazenda) e 4.3. Para demais itens (4.4–4.9, Cap. 2), competência anterior às séries do SGS ou critério do título diverso do manual, monte por fase com `indice`/`coeficiente`/`atualizar` (ou Python ad hoc importando `nucleo.py`).
+- Tabelas de amortização a conferir → CSV com cabeçalho `periodo,saldo_inicial,juros,amortizacao,prestacao,saldo_final` (separador `;` quando os números usam vírgula decimal).
+- Ao concluir que uma tabela ou cálculo apresenta irregularidade, não presuma automaticamente a causa jurídica (ex.: anatocismo) — reporte o achado aritmético e remeta ao manual ou ao usuário a qualificação jurídica.
 
 ### Passo 5 — Entregar o resultado
 
-O formato da entrega depende do modo identificado no Passo 1:
-
-- **Consulta direta:** leia `references/memory.md` e redija o parecer usando `assets/templates/parecer.md`, preenchendo apenas as seções pertinentes ao quesito concreto.
-- **Uso interno por outra skill/fluxo:** leia `references/memory.md` e entregue apenas o resultado técnico pedido (índice/valor usado com fonte, memória de cálculo, conclusão objetiva), sem seções não solicitadas.
-
----
+- **Consulta direta:** redija o parecer usando [parecer.md](assets/templates/parecer.md), preenchendo apenas as seções pertinentes. Antes de redigir, leia [memory.md](references/memory.md).
+- **Uso interno por outra skill/fluxo:** entregue apenas o resultado técnico pedido (índice/valor usado com fonte, memória de cálculo, conclusão objetiva), mantendo as mesmas Limitações Absolutas.
 
 ## Limitações Absolutas
 
-- Não invente, estime ou aproxime valores de índices econômicos. Todo valor numérico usado em um cálculo deve vir do usuário, dos autos ou de uma consulta oficial feita no momento (Passo 3).
+- Não invente, estime ou aproxime valores de índices econômicos. Todo valor numérico deve vir do usuário, dos autos ou de consulta oficial feita no momento.
 - Não decida qual índice/taxa é juridicamente aplicável em caso de conflito entre o manual e o título judicial — o título judicial prevalece; em caso de ambiguidade, pergunte.
-- Não cite jurisprudência além da já referenciada na wiki do manual ou fornecida expressamente pelo usuário (número do processo, tribunal e ementa/texto completo).
-- Não realize pesquisas externas de doutrina ou legislação além do necessário para localizar dados de índices oficiais (Passo 3) — a fundamentação normativa vem do manual.
+- Não cite jurisprudência além da já referenciada no manual ou fornecida expressamente pelo usuário.
 - Não emita juízo sobre o mérito da causa. O parecer de contadoria é técnico (índices, cálculos e procedimento), não decisório.
-- Sempre registre, no parecer, a fonte e a data de consulta de qualquer índice obtido externamente — nunca apresente um número sem rastreabilidade.
-
----
+- Sempre registre a fonte e a data de consulta de qualquer índice obtido externamente.
 
 ## Arquivos de referência
 
-- `references/manual-de-calculos-2025/` — wiki normativa do Manual de Orientação de Procedimentos para os Cálculos na Justiça Federal (CJF, Resolução n. 963/2025). **Consulte antes de qualquer orientação sobre índice, juros ou procedimento aplicável.**
-- `references/indices-oficiais.md` — mapa de fontes primárias por índice econômico, para orientar (e avaliar a plausibilidade d)o Passo 3.
-- `references/memory.md` — regra consolidada sobre cumulação da Selic. **Leia antes de executar cálculo ou redigir parecer.**
-- `assets/templates/parecer.md` — estrutura do parecer técnico, usada apenas no modo de consulta direta (Passo 1).
-- `scripts/rotinas/` e `references/rotinas/` — rotinas modulares de cálculo e verificação (ver tabela do Passo 4). Cada rotina é independente; leia apenas o script/referência da rotina que a consulta atual exigir.
+- `references/manual-de-calculos-2026/` — Manual de Cálculos CJF 2026 (Res. CJF 990/2026).
+- [indices-oficiais.md](references/indices-oficiais.md) — apelidos, códigos SGS, fontes fora do SGS e defasagem de competência.
+- [memory.md](references/memory.md) — regras e preferências de apresentação.
+- [parecer.md](assets/templates/parecer.md) — estrutura do parecer técnico (consulta direta).
+- [contadoria.py](scripts/contadoria.py) e `references/rotinas/` — motor de cálculo e guias específicos por rotina.

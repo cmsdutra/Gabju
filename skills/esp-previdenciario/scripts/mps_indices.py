@@ -1,6 +1,14 @@
-"""
-mps_indices.py - Download, parsing e cache dos índices oficiais do Ministério da Previdência Social
-(Tabela de atualização monetária dos salários-de-contribuição para apuração do salário-de-benefício - Art. 33 Decreto 3.048/99).
+"""Índices oficiais do Ministério da Previdência Social: download, leitura e cache.
+
+Tabela de atualização monetária dos salários-de-contribuição para apuração do
+salário-de-benefício (art. 33 do Decreto 3.048/99).
+
+Onde ficam as tabelas:
+- `references/.cache/` — tabelas já conferidas, versionadas no git (só leitura aqui);
+- diretório temporário (`gabju_cnis_cache/mps`) — downloads novos do portal (recriáveis).
+
+Falta de tabela é erro explícito (`MpsIndisponivel`): o cálculo nunca segue com fatores vazios
+nem troca a competência pedida por outra.
 """
 
 import os
@@ -15,10 +23,21 @@ from typing import Dict, List, Tuple, Optional, Any
 from parametros_externos import diretorio_cache
 
 MPS_URL = "https://www.gov.br/previdencia/pt-br/assuntos/previdencia-social/legislacao/indice-de-atualizacao-das-contribuicoes-para-calculo-do-salario-de-beneficio"
-# Cache pré-carregado que acompanha a skill (somente leitura: num plugin, a pasta da skill pode ser
-# sobrescrita a cada atualização). Downloads novos vão para a pasta de cache do usuário.
-BUNDLED_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "references", ".cache")
-DEFAULT_CACHE_DIR = os.path.join(diretorio_cache(), "mps")
+
+
+class MpsIndisponivel(RuntimeError):
+    """Tabela de fatores do MPS não encontrada no portal nem nas pastas locais."""
+
+
+def pasta_tabelas_versionadas() -> str:
+    """Tabelas conferidas que acompanham o cofre: `references/.cache/`."""
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "references", ".cache")
+
+
+def pasta_cache_mps() -> str:
+    """Downloads novos do portal: `<pasta de cache do motor>/mps`."""
+    return os.path.join(diretorio_cache(), "mps")
+
 
 def get_available_mps_tables() -> List[Dict[str, str]]:
     """
@@ -119,11 +138,16 @@ def get_mps_indices(competencia_ref: Optional[str] = None, cache_dir: Optional[s
     """
     Obtém a tabela de índices MPS.
     Se competencia_ref for omitida, busca a mais recente disponível.
-    Utiliza cache local (pasta do usuário + cache pré-carregado da skill) para execução rápida e offline.
+    Lê primeiro o cache de downloads e as tabelas versionadas; só consulta o portal se faltar.
+
+    - Competência pedida e não encontrada (local nem portal) → `MpsIndisponivel`.
+    - Sem competência pedida e portal fora do ar → usa a tabela local mais recente e devolve
+      o motivo em `aviso` (o chamador o mostra); sem nenhuma tabela local → `MpsIndisponivel`.
     """
     if cache_dir is None:
-        cache_dir = DEFAULT_CACHE_DIR
-    leitura = [cache_dir] + ([BUNDLED_CACHE_DIR] if os.path.isdir(BUNDLED_CACHE_DIR) else [])
+        cache_dir = pasta_cache_mps()
+    versionadas = pasta_tabelas_versionadas()
+    leitura = [cache_dir] + ([versionadas] if os.path.isdir(versionadas) else [])
     try:
         os.makedirs(cache_dir, exist_ok=True)
     except OSError:
@@ -170,6 +194,9 @@ def get_mps_indices(competencia_ref: Optional[str] = None, cache_dir: Optional[s
                     f_out.write(resp.read())
             
             data = parse_mps_xlsx(cache_xlsx)
+            if not data["fatores"]:
+                # Planilha sem fatores = formato mudou no portal; não grava cache vazio.
+                raise ValueError(f"planilha {os.path.basename(cache_xlsx)} sem fatores reconhecíveis")
             data["competencia_ref"] = target_table["competencia"]
             data["url_fonte"] = target_table["url"]
 
@@ -178,7 +205,16 @@ def get_mps_indices(competencia_ref: Optional[str] = None, cache_dir: Optional[s
 
             return data
         except Exception as e:
-            pass
+            falha_download = f"{type(e).__name__}: {e}"
+    else:
+        falha_download = None
+
+    if competencia_ref:
+        motivo = (f"falha no download ({falha_download})" if falha_download
+                  else "competência não listada no portal do MPS (ou portal inacessível)")
+        raise MpsIndisponivel(
+            f"Tabela MPS {competencia_ref} indisponível: {motivo}. Pastas consultadas: {', '.join(leitura)}. "
+            "Omita --competencia-mps para usar a mais recente ou baixe a tabela do portal.")
 
     # 3. Fallback: cache JSON mais recente (por ano/mês, não pelo nome do arquivo) entre as pastas
     def _ano_mes(caminho: str) -> Tuple[int, int]:
@@ -193,17 +229,10 @@ def get_mps_indices(competencia_ref: Optional[str] = None, cache_dir: Optional[s
     if cached_files:
         cached_files.sort(key=_ano_mes, reverse=True)
         with open(cached_files[0], "r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        motivo = f"falha no download ({falha_download})" if falha_download else "portal do MPS inacessível ou sem tabelas"
+        data["aviso"] = (f"{motivo}; usada a tabela local mais recente ({data.get('competencia_ref', '?')}). "
+                         "Confira se há tabela mais nova no portal.")
+        return data
 
-    return {"competencia_ref": "08/2026", "fatores": {}, "referencia_portaria": ""}
-
-if __name__ == "__main__":
-    import sys
-    print("Buscando índices MPS...")
-    res = get_mps_indices()
-    print(f"Competência Ref: {res.get('competencia_ref')}")
-    print(f"Portaria: {res.get('referencia_portaria')}")
-    print(f"Total de fatores carregados: {len(res.get('fatores', {}))}")
-    sample_comps = ["07/1994", "12/1995", "01/2000", "11/2019", "07/2026"]
-    for sc in sample_comps:
-        print(f"   {sc} -> {res.get('fatores', {}).get(sc)}")
+    raise MpsIndisponivel(f"Nenhuma tabela MPS disponível: portal inacessível e nenhuma tabela em {', '.join(leitura)}.")

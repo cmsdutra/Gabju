@@ -6,9 +6,9 @@ O **gabju** é um *plugin* de agente de IA composto por um conjunto de **skills*
 
 Cada skill é um "roteiro de trabalho" escrito em Markdown que diz ao modelo **o que fazer, em que ordem, com quais modelos (templates) e regras de estilo, e quando parar para pedir a confirmação de quem está usando**. Algumas skills trazem também **scripts Python determinísticos**, usados quando a tarefa exige precisão aritmética ou extração mecânica (indexar um PDF, calcular tempo de contribuição, gerar uma tabela Price etc.).
 
-- **Versão atual:** `0.6.0` (ver [`plugin.json`](plugin.json))
+- **Versão atual:** `0.7.0` (ver [`plugin.json`](plugin.json))
 - **Formato:** [Agent Plugins 1.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json), com extensão `com.openai` (interface para o ChatGPT)
-- **Skills:** 20
+- **Skills:** 22
 - **Idioma:** português do Brasil
 
 ---
@@ -138,9 +138,11 @@ As skills são agrupadas por prefixo:
 | `minutar-dispositivo` | Minutar Dispositivo | DELIBERAÇÃO JUDICIAL + PROVIDÊNCIAS DE IMPULSO PROCESSUAL | ✅ |
 | `revisar-texto` | Revisar Texto | Revisão linguística, técnico-jurídica, estilística e de "humanização" | ✅ |
 | `validar-citacoes` | Validar Citações | Confere citações, transcrições e dados contra as fontes | ✅ |
-| `esp-contadoria-judicial` | Especialista em Contadoria Judicial | Correção, juros, custas, honorários, Price/SAC, Manual CJF | ✅ |
-| `esp-previdenciario` | Especialista em Direito Previdenciário | CNIS, tempo de contribuição, concomitâncias, RMI | ✅ |
-| `esp-direito-sanitario` | Especialista em Direito Sanitário | SUS, medicamentos, ANVISA, CONITEC, NATJUS, Temas 793 e 1234/STF | ✅ |
+| `esp-contadoria-judicial` | Especialista em Contadoria Judicial | Liquidação (Manual CJF 2026), taxa legal, juros, honorários, Price/SAC, SGS | ✅ |
+| `esp-previdenciario` | Especialista em Direito Previdenciário | CNIS, tempo de contribuição, tempo especial/ADI 6309, planilha `.xlsx` e RMI | ✅ |
+| `esp-direito-sanitario` | Especialista em Direito Sanitário | SUS, triagem/dossiê de medicamentos, ANVISA, CMED, CONITEC, NATJUS, Temas 793 e 1234/STF | ✅ |
+| `esp-improbidade` | Especialista em Improbidade | Lei 8.429/1992 (Lei 14.230/2021), tipicidade, dolo, indisponibilidade, ANPC, prescrição, ADI 7.236 | ✅ |
+| `prazo-processual` | Prazo Processual | Cálculo determinístico de termo inicial e vencimento de prazos (CPC, Lei 11.419, CNJ 455) | ✅ |
 
 > **Skills de análise só sob pedido expresso.** `sumarizar-processo`, `analisar-controversias` e `analisar-provas` produzem relatórios analíticos extensos. Suas descrições restringem o acionamento a pedidos que manifestem expressamente esse objetivo (ex.: "analise as provas", "mapeie as controvérsias", "resuma os documentos"); elas não são acionadas como etapa de minutas ou outras tarefas.
 
@@ -659,26 +661,15 @@ Quero apenas o tempo de contribuição, sem RMI.
 
 **Quando usar:** sempre que a causa envolver fornecimento judicial de medicamento, tratamento, procedimento, cirurgia, insumo, home care ou tecnologia em saúde pelo SUS.
 
-**Fluxo de análise:**
+Inclui o motor determinístico de triagem de medicamentos (`scripts/triagem_medicamento.py`: Anvisa, CMED/PMVG, Conitec/RENAME/PCDT e e-NatJus, com fallback explícito em ambientes offline) e o roteiro de complementação técnico-científica (`references/dossie-medicamento.md`), além de `teses-stf.md`, `consultas-oficiais.md`, `linhas-argumentativas.md` e `boilerplates.md`.
 
-1. Identifica o objeto (medicamento, procedimento, insumo, home care…).
-2. Classifica a tecnologia: incorporada ao SUS; não incorporada, mas registrada na ANVISA; sem registro; sem registro com importação excepcional autorizada; tratamento sem recorte de medicamento.
-3. Verifica competência, legitimidade e direcionamento:
-   - medicamento não incorporado com registro → **Tema 1234/STF** e custo anual do tratamento;
-   - tratamentos, cirurgias e serviços em geral → **Tema 793/STF**;
-   - medicamento incorporado → repartição administrativa do SUS, CEAF/Grupo, PCDT.
-4. Exige base técnica (NATJUS, perícia) antes de decidir, salvo urgência documentada.
-5. Aplica a linha argumentativa de referência mais próxima (`references/linhas-argumentativas.md`), confrontando-a com precedentes mais recentes que você anexar.
+#### `esp-improbidade` — Improbidade Administrativa
 
-**Referências inclusas:** `teses-stf.md`, `consultas-oficiais.md`, `linhas-argumentativas.md`, `boilerplates.md`.
+**Quando usar:** sempre que a tarefa envolver ação por ato de improbidade administrativa (Lei nº 8.429/1992 com redação da Lei nº 14.230/2021), inclusive indisponibilidade de bens (art. 16), ANPC, prescrição e efeitos da ADI 7.236 e do Tema 1.199/STF. Empacota quatro referências técnicas em `references/` (`lia-direito-material.md`, `lia-jurisprudencia.md`, `lia-procedimento.md`, `lia-questoes-recorrentes.md`).
 
-**Exemplo de pedido:**
+#### `prazo-processual` — Prazo Processual
 
-```text
-Use $esp-direito-sanitario com $minutar-tutela: pedido de fornecimento de
-medicamento oncológico não incorporado, com registro na ANVISA. Há nota técnica
-do NATJUS desfavorável (Id. 5150).
-```
+**Quando usar:** para calcular, conferir ou verificar tempestividade de prazos processuais (correio, oficial de justiça, ato direto, intimação eletrônica, edital, carta ou DJEN) em dias úteis ou corridos. Executa o motor determinístico `scripts/calcular_prazo.py` sobre tabelas de feriados **nacionais e forenses federais previstos em lei** (2026 e 2027), aceitando feriados locais/suspensões do tribunal via `--feriado-extra` ou `--feriados-locais`.
 
 ---
 

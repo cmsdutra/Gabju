@@ -28,8 +28,9 @@ Redigir minuta de despacho judicial a partir das peças processuais anexadas e d
    - Tratar as orientações expressas do usuário como prioritárias sobre as regras gerais da skill, salvo incompatibilidade com limite legal, factual ou de segurança.
    - Se não houver orientação suficiente, interromper a redação e perguntar objetivamente qual providência judicial se pretende determinar.
 
-3. Ler o estilo.
-   - Ler sempre `references/style.md` antes de redigir.
+3. Ler o estilo e a preparação comum.
+   - Ler sempre [estilo das minutas](../../references/minutas-estilo.md) antes de redigir. No despacho, só há PROVIDÊNCIAS DE IMPULSO PROCESSUAL, com o verbo em caixa baixa, e não há DELIBERAÇÃO JUDICIAL.
+   - Matéria coberta por skill especialista (`esp-*`) ou necessidade de prazo (`$prazo-processual`) → seguir a Fase 0 de [fluxo comum das minutas](../../references/minutas-fluxo.md).
 
 4. Consultar os recursos da skill.
    - Usar `assets/template.md` como estrutura-base obrigatória da minuta.
@@ -48,7 +49,7 @@ Redigir minuta de despacho judicial a partir das peças processuais anexadas e d
    - Usar o título `# **DESPACHO**`.
    - Incluir `## **SITUAÇÃO ATUAL DO PROCESSO**` com resumo conciso do objeto relevante e do estado atual dos autos.
    - Incluir `## **FUNDAMENTOS**` somente quando a providência exigir justificativa, análise preliminar, exposição de motivo, ou quando o usuário pedir expressamente.
-   - Incluir `## **PROVIDÊNCIAS DE IMPULSO PROCESSUAL**` com comandos claros à Secretaria da Vara. Consulte `minutar-dispositivo/references/catalogo-especies.md` § Despacho de mero expediente/instrução para os padrões recorrentes (arquivamento, emenda de inicial, remessa à Contadoria/NUCOD) e `minutar-dispositivo/references/estrutura.md` para a regra de numeração/caixa do verbo.
+   - Incluir `## **PROVIDÊNCIAS DE IMPULSO PROCESSUAL**` com comandos claros à Secretaria da Vara. Consulte `minutar-dispositivo/references/catalogo-especies.md` § Despacho de mero expediente/instrução para os padrões recorrentes (arquivamento, emenda de inicial, remessa à Contadoria/perícias) e `minutar-dispositivo/references/estrutura.md` para a regra de numeração/caixa do verbo.
    - Formular providências em lista com numerais romanos minúsculos entre parênteses, com o verbo operacional em negrito e caixa baixa no início de cada item. Evite repetir deliberação já feita em decisão anterior; se a providência anterior ainda não tiver sido cumprida, referencie-a apenas nesta seção.
    - Encerrar com `[LOCALIDADE/UF], data de assinatura do sistema.` salvo orientação diversa do usuário ou template específico.
 

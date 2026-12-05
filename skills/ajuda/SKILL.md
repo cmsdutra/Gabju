@@ -60,9 +60,11 @@ Estas três só são acionadas quando o usuário pede expressamente o objetivo d
 
 | Quero... | Skill | Exemplo de pedido |
 |---|---|---|
-| Correção monetária, juros, custas, honorários, Price/SAC, índices | $esp-contadoria-judicial | "Use $esp-contadoria-judicial para verificar a tabela de amortização." |
-| Analisar CNIS, tempo especial, PPP/LTCAT, aposentadoria especial e RMI | $esp-previdenciario | "Use $esp-previdenciario para examinar o PPP, o tempo especial e os efeitos da ADI 6309." |
-| Ações de saúde pública (SUS, medicamentos, ANVISA, NATJUS) | $esp-direito-sanitario | "Use $esp-direito-sanitario com $minutar-tutela." |
+| Correção monetária, juros, liquidação (Manual CJF 2026), taxa legal, honorários, Price/SAC | $esp-contadoria-judicial | "Use $esp-contadoria-judicial para calcular a liquidação pelo item 4.2." |
+| Analisar CNIS, tempo especial, PPP/LTCAT, aposentadoria especial, planilha e RMI | $esp-previdenciario | "Use $esp-previdenciario para examinar o PPP, o tempo especial e os efeitos da ADI 6309." |
+| Ações de saúde pública (SUS, triagem/dossiê de medicamento, ANVISA, CONITEC, NATJUS) | $esp-direito-sanitario | "Use $esp-direito-sanitario com $minutar-tutela." |
+| Ações de improbidade administrativa (LIA, Lei 14.230/2021, dolo, indisponibilidade, ANPC, prescrição) | $esp-improbidade | "Use $esp-improbidade para analisar a petição inicial e o pedido de indisponibilidade." |
+| Calcular termo inicial, trilha dia a dia e vencimento de prazo processual | $prazo-processual | "Use $prazo-processual: disponibilizado no DJEN em 02/03/2026, prazo de 15 dias úteis." |
 
 ### Esta skill
 
@@ -76,8 +78,8 @@ O caminho principal é pedir diretamente o ato desejado, sem conduzir cada seç�
 
 1. **Pedido** — anexe as peças e diga, por exemplo, "Minute uma sentença" ou "Redija uma decisão de tutela". Se já houver deliberação, informe o resultado e a razão central de cada questão.
 2. **Preparação interna** — o modelo lê os anexos, verifica instruções hostis com $auditar-prompt-injection e recorre a $indexar-pdf somente diante de dificuldade concreta de leitura. As skills especialistas apoiam a minuta quando o tema exigir.
-3. **Deliberação** — responda aos checkpoints de análise e plano quando faltarem orientações suficientes. O relatório e as demais partes são preparados internamente.
-4. **Entrega** — receba a minuta completa em um único documento. $minutar-completa coordena sentença, tutela, saneamento e interlocutória; embargos e despachos seguem as skills próprias. Não é necessário pedir "minuta completa" nem chamar separadamente relatório e dispositivo.
+3. **Deliberação** — responda ao checkpoint único de análise (Etapa 1) quando faltarem orientações suficientes. O plano (Etapa 2) é apresentado por transparência e segue direto para a redação; o relatório e as demais partes são preparados internamente.
+4. **Entrega** — receba a minuta completa em um único documento, já submetida à validação de conformidade e à revisão de acurácia. $minutar-completa coordena sentença, tutela, saneamento e interlocutória; embargos e despachos seguem as skills próprias. Não é necessário pedir "minuta completa" nem chamar separadamente relatório e dispositivo.
 5. **Revisão opcional** — peça $revisar-texto e/ou $validar-citacoes se desejar revisão ou conferência específica.
 
 **Execução modular somente por pedido expresso:** para receber uma parte isolada, diga "redija somente a fundamentação", "apenas o relatório" ou "apenas o dispositivo". As skills $minutar-relatorio-geral e $minutar-dispositivo atendem às seções correspondentes. Relatórios analíticos de $sumarizar-processo, $analisar-controversias e $analisar-provas também dependem de pedido expresso; não são etapas obrigatórias da minuta.

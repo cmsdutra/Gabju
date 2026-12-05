@@ -1,0 +1,22 @@
+# Dependências opcionais para execução local dos scripts do gabju (Python 3.10+).
+# Os motores centrais (contadoria, prazo-processual, analisar_cnis, validar_minuta,
+# extract_fundamentacao e triagem textual de prompt injection) usam apenas a biblioteca padrão.
+
+# Leitura de PDF e varredura estrutural (indexar-pdf, extrair-pje, extrair-cnis, varrer-injecao)
+pymupdf>=1.24.0
+pypdf>=4.0.0
+
+# OCR de páginas escaneadas (requer executável Tesseract com idiomas por e osd no sistema)
+Pillow>=10.0.0
+pytesseract>=0.3.10
+
+# Detecção de páginas manuscritas no extrator PJe (opcional)
+numpy>=1.26.0
+opencv-python-headless>=4.9.0
+
+# Geração de planilha previdenciária .xlsx (esp-previdenciario/scripts/gerar_planilha_cnis.py)
+# Para exportar PDF judicial (pdf_judicial.py), é necessário LibreOffice (soffice) no sistema.
+openpyxl>=3.1.0
+
+# Regras adicionais em YAML (scripts/triagem_prompt_injection.py)
+PyYAML>=6.0.0

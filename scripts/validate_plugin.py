@@ -29,9 +29,12 @@ HELP_SKILL = "ajuda"
 LOCAL_DEPENDENCIES = {
     "caminho absoluto local": re.compile(r"(?:/home/|[A-Za-z]:\\\\Users\\\\)"),
     "pipeline Workbench": re.compile(r"(?:\.workbench|Workbench)(?:/|\\\\|\b)"),
-    "árvore local do vault": re.compile(r"(?:300_Trabalho|400_Biblioteca|\.claude/skills)"),
+    "árvore local do vault": re.compile(r"(?:300_Trabalho|400_Biblioteca|\.claude/skills|\.__lib|\.__tmp)"),
+    "CLI/pipeline interno do cofre": re.compile(r"(?:\bcli\.py\b|\btask\.md\b|\biniciar-minuta\b|\bconcluir-minuta\b|\bexportar-minutas\b)"),
+    "skills internas do cofre": re.compile(r"(?:\bsniffer\b|\bdefuddle\b)"),
     "repositório local de minutas": re.compile(r"Minutas/(?:04_)?Repositório", re.IGNORECASE),
     "comando de busca local": re.compile(r"\brg\s+(?:-[^\s]+\s+)*.*(?:Minutas|Repositório)"),
+    "dado institucional/local específico": re.compile(r"(?:\bSJTO\b|\bOAB-TO\b|\bPalmas\s*\(TO\)|\bCarolynne\b)", re.IGNORECASE),
 }
 TRANSIENT_NAMES = {"__pycache__", ".DS_Store", "Thumbs.db", ".pytest_cache", ".mypy_cache"}
 TRANSIENT_SUFFIXES = {".pyc", ".pyo", ".swp", ".tmp", ".bak"}

@@ -1,3 +1,6 @@
 .tmp/
 .pytest_cache/
 .docs/
+__pycache__/
+*.pyc
+*.pyo

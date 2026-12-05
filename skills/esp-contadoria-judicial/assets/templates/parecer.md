@@ -14,7 +14,7 @@ Descrição objetiva do que foi perguntado ou do que se pretende apurar, sem int
 
 ## II. Fundamentação técnica
 
-Referência normativa e/ou de procedimento aplicável, com base no Manual de Cálculos da Justiça Federal (indicar capítulo/item consultado em `references/manual-de-calculos-2025/`) e, se fornecidos pelo usuário, no título judicial (sentença/acórdão) que rege o caso concreto. Não citar jurisprudência além da já referenciada no manual ou fornecida expressamente pelo usuário.
+Referência normativa e/ou de procedimento aplicável, com base no Manual de Cálculos da Justiça Federal (indicar capítulo/item consultado em `references/manual-de-calculos-2026/`) e, se fornecidos pelo usuário, no título judicial (sentença/acórdão) que rege o caso concreto. Não citar jurisprudência além da já referenciada no manual ou fornecida expressamente pelo usuário.
 
 ## III. Índices e parâmetros utilizados
 

@@ -1,14 +1,14 @@
 """
-parametros_externos.py - Salário mínimo e teto do RGPS para competências posteriores à tabela
-estática de salario_minimo.py, com validação, cache e avisos.
+Salário mínimo e teto do RGPS para competências posteriores à tabela estática de
+salario_minimo.py, com validação, cache e avisos.
 
-Fontes (ver references/parametros-rgps-spec.md):
+Fontes (ver a referência parametros-rgps-spec.md da skill cnis-calculator):
 - Salário mínimo: BCB/SGS série 1619 (oficial); reserva: página de contribuição mensal do INSS.
 - Teto: página de contribuição mensal do INSS (oficial); reserva/conferência: tabelas do IEPREV e
   do Previdenciarista (não oficiais).
 
 Regras:
-- Valor confirmado fica em cache na pasta do usuário e não é consultado de novo (histórico não muda).
+- Valor confirmado fica em cache em diretório temporário (`gabju_cnis_cache`) e não é consultado de novo (histórico não muda).
 - Valor novo só é aceito se for maior que o anterior e com reajuste plausível (REAJUSTE_MAXIMO).
 - Sem confirmação, usa o último valor conhecido e registra aviso — nunca em silêncio.
 - CNIS_CALCULATOR_OFFLINE=1 desliga a rede; CNIS_CALCULATOR_CACHE_DIR troca a pasta do cache.
@@ -59,14 +59,15 @@ _CACHE: Optional[dict] = None
 # --------------------------------------------------------------------------------------------
 
 def diretorio_cache() -> str:
-    """Pasta de cache do usuário (fora da pasta da skill, que num plugin pode ser somente leitura)."""
+    """Pasta de cache dos downloads: diretório temporário (`gabju_cnis_cache`) (recriável, fora do git).
+
+    CNIS_CALCULATOR_CACHE_DIR troca a pasta (usado pelos testes, para não tocar no cache real).
+    """
     env = os.environ.get("CNIS_CALCULATOR_CACHE_DIR")
     if env:
         return env
-    if os.name == "nt":
-        return os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "cnis-calculator")
-    base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
-    return os.path.join(base, "cnis-calculator")
+    import tempfile
+    return os.path.join(tempfile.gettempdir(), "gabju_cnis_cache")
 
 def _offline() -> bool:
     return os.environ.get("CNIS_CALCULATOR_OFFLINE") == "1"

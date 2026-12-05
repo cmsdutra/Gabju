@@ -2,7 +2,7 @@
 
 ## O que a rotina verifica
 
-`scripts/rotinas/juros_compostos.py verificar` compara um montante informado (ex.: constante de um demonstrativo de débito apresentado por uma das partes) contra dois montantes esperados, calculados a partir do mesmo principal, taxa e prazo:
+`scripts/contadoria.py juros-compostos verificar` compara um montante informado (ex.: constante de um demonstrativo de débito apresentado por uma das partes) contra dois montantes esperados, calculados a partir do mesmo principal, taxa e prazo:
 
 - capitalização **simples**: M = P × (1 + i × n);
 - capitalização **composta**: M = P × (1 + i)ⁿ.

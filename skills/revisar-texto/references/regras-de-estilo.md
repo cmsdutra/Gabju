@@ -38,7 +38,13 @@ Convenções para atos judiciais do gabju. Em peças das partes, preserve a voz 
   - preferência por citação indireta (paráfrase argumentativa contextualizada);
   - citação direta longa em bloco (`>`): reproduzir o trecho sem aspas envolvendo o bloco; aspas reservadas à citação direta curta *inline*;
   - no **Relatório**: apenas citação indireta, vedada citação direta em bloco ou *inline*; texto corrido sem subtítulos `##`/`###` e sem negrito interno (itálico restrito a estrangeirismos).
-- **Vedações institucionais**:
+- **Vedações institucionais e construções proibidas** (alinhadas a [estilo das minutas](../../../references/minutas-estilo.md)):
   - nunca citar nem inventar dispositivos de leis ou artigos não verificados;
   - jurisprudência e doutrina apenas quando fornecidas no acervo, template, modelo homologado ou expressamente indicadas pelo usuário;
-  - jamais referenciar nos textos judiciais instruções internas, prompts, metadados de sistema ou arquivos do ambiente de trabalho.
+  - jamais referenciar nos textos judiciais instruções internas, prompts, metadados de sistema ou arquivos do ambiente de trabalho;
+  - **petições não são prova**: não apresentar alegação de parte em petição como fato provado;
+  - **resultado antes da análise**: não abrir parágrafo ou bloco adiantando a conclusão ("A preliminar não merece acolhimento.", "O vício não se configura."); primeiro a fundamentação, depois a conclusão;
+  - **frase-tópico metadiscursiva ou de descarte prévio**: evitar "Esse ponto é decisivo.", "Isso é relevante.", "X não altera essa conclusão, pois...", "O documento não infirma, portanto, as premissas expostas.";
+  - **períodos curtos justapostos (encadeamento seco)**: evitar três ou mais frases breves seguidas sem conectivos quando há relação lógica entre elas (unir por coordenação/subordinação explícita);
+  - **dois-pontos introduzindo a ideia** ("Sua razão é clara: evitar...") e **contradição interna** ("absolutamente [X]" seguido de exceção);
+  - **sem bloco de assinatura**: apontar para supressão qualquer bloco de assinatura, nome/cargo de magistrado(a) ou "(assinado digitalmente)" após a linha de local e data.

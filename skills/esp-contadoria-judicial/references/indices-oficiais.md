@@ -1,18 +1,30 @@
-# Fontes Oficiais de Índices de Atualização
+# Índices oficiais — onde buscar
 
-Referência rápida sobre onde cada índice usado em cálculos judiciais é publicado oficialmente. Use esta tabela para decidir **onde buscar**, não como fonte do valor em si — o valor numérico deve vir de consulta atual à fonte oficial ou ser fornecido pelo usuário, nunca de memória.
+Quando uma consulta de contadoria exigir o valor numérico de um índice econômico que não foi fornecido pelo usuário nem consta dos autos, consulte a fonte primária pelo motor (`scripts/contadoria.py indice ...`). Em ambiente sem rede, solicite a série ao usuário ou receba-a em JSON via `--indices`.
 
-| Índice | Uso típico no manual | Fonte primária | Observação |
+## Mapa de índices e séries SGS (Banco Central do Brasil)
+
+| Índice | Onde incide (resumo) | Apelido / código SGS | Observações |
 |---|---|---|---|
-| Selic | Juros de mora em dívida ativa da Fazenda Nacional; juros/correção em condenações contra a Fazenda a partir de dez./2021 (EC n. 113/2021) | Banco Central do Brasil (SGS) | Existe a Selic diária e a Selic acumulada no mês — confirme qual delas o cálculo exige |
-| IPCA-E | Correção monetária em precatórios/RPV no período constitucional de pagamento; diversas liquidações de sentença | IBGE (índice oficial), replicado pelo BCB (SGS) | Não confundir com o IPCA "cheio" (índice diferente, usado para outras finalidades) |
-| INPC | Correção monetária padrão em diversas liquidações de sentença (benefícios previdenciários, ações condenatórias em geral, FGTS etc.) | IBGE, replicado pelo BCB (SGS) | |
-| IGP-M / IGP-DI | Contratos e dívidas diversas (ex.: Caixa Econômica Federal, ECT) quando previstos no título | FGV/IBRE, replicado pelo BCB (SGS) | |
-| TR | Poupança (remuneração básica); FGTS | Banco Central do Brasil (SGS) | |
-| Poupança (regra antiga/nova) | Juros de mora equivalentes à remuneração da poupança em diversas liquidações | Banco Central do Brasil (SGS) | A regra de cálculo mudou com a Lei n. 12.703/2012 (Selic > 8,5% a.a. → TR + 0,5% a.m.; caso contrário → TR + 70% da Selic) — confirme sempre qual regra se aplica ao período |
-| Ufir, BTN, OTN, ORTN | Indexadores nominais históricos (índices extintos) | Não há série "ao vivo" — valores estão consolidados em tabelas históricas do próprio manual ou de tribunais | Buscar preferencialmente na doutrina/tabelas já compiladas, não em API de série temporal |
-| Tabelas de coeficiente de atualização para precatórios/RPV | Cálculo complementar/suplementar de precatório (capítulo 5 do manual) | Conselho da Justiça Federal (CJF) — resolução vigente sobre atualização de precatórios e RPV | Pode divergir do índice de mercado equivalente; sempre identificar a resolução do CJF em vigor no período pedido |
+| Selic mensal | Juros/correção contra a Fazenda (dez./2021 em diante, EC n. 113/2021); dívida ativa da Fazenda Nacional | `selic` (4390) | Acumulada no mês, 2 casas. Capitalização simples (soma das taxas), conforme o manual |
+| Selic — fator p/ taxa legal | Taxa legal (Lei n. 14.905/2024 + Res. CMN n. 5.171/2024) | `indice fator-selic` / `taxa-legal` (produto da série 11) | 8 casas; reproduz o "Fator da Taxa Selic" da tabela do item 4.3.2 |
+| IPCA-E | Condenações em geral até nov./2021 | `ipcae` (10764) | Mensal = IPCA-15 (manual, 4.2.1.1) |
+| IPCA-15 | Correção (devedor não Fazenda, set./2024 em diante; todos, set./2025 em diante); dedução na taxa legal | `ipca15` (7478) | |
+| IPCA | Uso residual (o manual usa IPCA-E/IPCA-15) | `ipca` (433) | Índice distinto do IPCA-15 |
+| INPC | Benefícios previdenciários; dedução na taxa legal previdenciária | `inpc` (188) | |
+| IGP-M / IGP-DI | Contratos e dívidas diversas, se previstos no título; IGP-DI em benefícios (maio/1996–ago./2006) | `igpm` (189) / `igpdi` (190) | |
+| TR | Poupança (remuneração básica); FGTS | `tr` (226) | Período por data de aniversário (`data` → `dataFim`); escolha a linha do dia de aniversário da conta |
+| Poupança | Juros de mora equivalentes à poupança (maio/2012–nov./2021, devedor Fazenda) | `poupanca` (195) — juros sem TR já calculados por `liquidacao`/`juros` | Por data de aniversário. Regra da Lei n. 12.703/2012: Selic > 8,5% a.a. → 0,5% a.m.; senão 70% da Selic mensalizada (+TR na remuneração) |
+| Salário mínimo | Honorários do art. 85, § 3º, CPC (faixas) | `salario-minimo` (1619) | Vigente na sentença líquida ou na decisão de liquidação (item 4.1.4.2) |
+| ORTN, OTN, BTN, Ufir, IRSM, URV etc. | Indexadores históricos extintos | — (fora do SGS) | Use as tabelas de coeficientes/indexadores publicadas pelo CJF ou TRFs; registre a fonte |
+| Coeficientes de precatório/RPV | Cap. 5 do manual | — (fora do SGS) | CJF — resolução vigente sobre atualização de requisitórios |
 
-## Como esta wiki se relaciona com os índices
+## Defasagem de competência
 
-`references/manual-de-calculos-2025/` explica **qual** indexador incide em cada tipo de ação/liquidação (regra jurídica). Esta página explica **onde** encontrar o valor numérico atual (fonte do dado). As rotinas empacotadas em `scripts/rotinas/` executam apenas a aritmética sobre parâmetros já validados. Regra jurídica, fonte numérica e cálculo são etapas distintas e devem permanecer rastreáveis.
+Nas tabelas do manual o índice de um mês pode ser **aplicado** no mês seguinte (ex.: item 4.3.2: competência set./2025 usa Selic e INPC de ago./2025; nota do item 4.2.1.1: Selic de dez./2021 computada em jan./2022). Alinhe as competências pela regra do item do manual antes de acumular.
+
+## Divisão de papéis
+
+- `references/manual-de-calculos-2026/` → **qual** indexador incide (regra normativa).
+- Esta página → **onde** buscar o valor numérico (fonte do dado).
+- `scripts/contadoria.py` → consulta ao SGS (quando online) e aritmética determinística.

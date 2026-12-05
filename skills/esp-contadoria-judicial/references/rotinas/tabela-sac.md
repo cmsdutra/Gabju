@@ -6,7 +6,7 @@ Sistema de Amortização Constante: a amortização é **constante** (= principa
 
 ## O que a rotina verifica
 
-`scripts/rotinas/tabela_sac.py verificar` recalcula, a partir do principal, da taxa e do número de parcelas contratados, a tabela SAC esperada, e compara linha a linha contra uma tabela informada (CSV), apontando divergências em saldo inicial, juros, amortização, prestação ou saldo final acima da tolerância definida.
+`scripts/contadoria.py sac verificar` recalcula, a partir do principal, da taxa e do número de parcelas contratados, a tabela SAC esperada, e compara linha a linha contra uma tabela informada (CSV), apontando divergências em saldo inicial, juros, amortização, prestação ou saldo final acima da tolerância definida.
 
 ## Como interpretar divergências
 

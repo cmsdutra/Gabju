@@ -1,0 +1,130 @@
+{
+  "ano": 2026,
+  "descricao": "Feriados nacionais e forenses federais previstos em lei (sem feriados estaduais, municipais ou locais).",
+  "fontes": {
+    "nacional": "Lei nº 10.607/2002, Lei nº 6.802/1980 e Lei nº 14.759/2023",
+    "forense": "Art. 62 da Lei nº 5.010/1966 e art. 220 do CPC"
+  },
+  "itens": [
+    {
+      "inicio": "2026-01-01",
+      "fim": "2026-01-06",
+      "nome": "Recesso Forense (1º Período)",
+      "categoria": "forense",
+      "suspende_prazo": true,
+      "fundamento": "Art. 62, I, Lei nº 5.010/1966"
+    },
+    {
+      "inicio": "2026-01-01",
+      "fim": "2026-01-01",
+      "nome": "Confraternização Universal",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 10.607/2002"
+    },
+    {
+      "inicio": "2026-04-01",
+      "fim": "2026-04-03",
+      "nome": "Semana Santa",
+      "categoria": "forense",
+      "suspende_prazo": true,
+      "fundamento": "Art. 62, II, Lei nº 5.010/1966"
+    },
+    {
+      "inicio": "2026-04-21",
+      "fim": "2026-04-21",
+      "nome": "Tiradentes",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 10.607/2002"
+    },
+    {
+      "inicio": "2026-05-01",
+      "fim": "2026-05-01",
+      "nome": "Dia do Trabalho",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 10.607/2002"
+    },
+    {
+      "inicio": "2026-08-11",
+      "fim": "2026-08-11",
+      "nome": "Dia do Advogado",
+      "categoria": "forense",
+      "suspende_prazo": true,
+      "fundamento": "Art. 62, I, Lei nº 5.010/1966"
+    },
+    {
+      "inicio": "2026-09-07",
+      "fim": "2026-09-07",
+      "nome": "Independência do Brasil",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 10.607/2002"
+    },
+    {
+      "inicio": "2026-10-12",
+      "fim": "2026-10-12",
+      "nome": "Nossa Senhora Aparecida (Padroeira do Brasil)",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 6.802/1980"
+    },
+    {
+      "inicio": "2026-11-01",
+      "fim": "2026-11-01",
+      "nome": "Todos os Santos e Finados",
+      "categoria": "forense",
+      "suspende_prazo": true,
+      "fundamento": "Art. 62, IV, Lei nº 5.010/1966"
+    },
+    {
+      "inicio": "2026-11-02",
+      "fim": "2026-11-02",
+      "nome": "Finados",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 10.607/2002"
+    },
+    {
+      "inicio": "2026-11-15",
+      "fim": "2026-11-15",
+      "nome": "Proclamação da República",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 10.607/2002"
+    },
+    {
+      "inicio": "2026-11-20",
+      "fim": "2026-11-20",
+      "nome": "Dia Nacional de Zumbi e da Consciência Negra",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 14.759/2023"
+    },
+    {
+      "inicio": "2026-12-08",
+      "fim": "2026-12-08",
+      "nome": "Dia da Justiça",
+      "categoria": "forense",
+      "suspende_prazo": true,
+      "fundamento": "Art. 62, IV, Lei nº 5.010/1966"
+    },
+    {
+      "inicio": "2026-12-20",
+      "fim": "2026-12-31",
+      "nome": "Recesso Forense (2º Período)",
+      "categoria": "forense",
+      "suspende_prazo": true,
+      "fundamento": "Art. 62, I, Lei nº 5.010/1966"
+    },
+    {
+      "inicio": "2026-12-25",
+      "fim": "2026-12-25",
+      "nome": "Natal",
+      "categoria": "nacional",
+      "suspende_prazo": true,
+      "fundamento": "Lei nº 10.607/2002"
+    }
+  ]
+}
