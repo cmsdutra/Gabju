@@ -110,6 +110,7 @@ SEVERIDADE = {
     "pdf-javascript": "ALTA",
     "codificacao-oculta": "ALTA",
     "mencao-ia-com-imperativo": "MEDIA",
+    "texto-branco-pdf": "MEDIA",          # comum em acórdão do STF; instrução nele dá ALTA pelo texto
     "caractere-invisivel": "MEDIA",       # em sequência ou em quantidade (texto escondido)
     "controle-bidi": "MEDIA",
     "comentario-oculto": "MEDIA",

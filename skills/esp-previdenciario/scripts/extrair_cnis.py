@@ -68,3 +68,7 @@ def main(argv=None):
         print(f"AVISO: {aviso}")
     print("Para anotar fator de especialidade (1.4/1.2 etc.), edite manualmente o campo \"especialidade\" do(s) vínculo(s) relevante(s) neste JSON antes de rodar o módulo 2.")
     print("Módulo 2 (cálculo): CLI cnis calcular \"" + out_path + "\" [--der DD/MM/AAAA] [--ec103-transicao --sexo M|F [--expectativa-sobrevida <anos>]]")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

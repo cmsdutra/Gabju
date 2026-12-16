@@ -17,6 +17,7 @@ Este documento especifica o regramento técnico e normativo adotado pela skill p
 - **Duração**: Cada mês integralmente computado equivale a **30 dias líquidos** (mês padrão previdenciário).
 - **Condição de Piso**: Competências com remuneração inferior ao piso de Salário Mínimo não são computadas para tempo de contribuição ou carência, salvo se houver complementação, utilização de excedente ou agrupamento.
 - **Dispositivos**: Art. 195, § 14 da Constituição Federal de 1988 (incluído pela EC 103/2019) c/c Art. 19-B e Art. 19-C do Decreto 3.048/1999 (com redação dada pelo Decreto 10.410/2020).
+- **Salário-maternidade (B80)**: é tempo de contribuição por si (Decreto 3.048/1999, art. 19-C). Os meses do benefício contam sem o teste de salário mínimo, inclusive competência de MEI abaixo do mínimo dentro dele. Reconhecido por `especie_beneficio: "80"` ou por "MATERNIDADE" no `empregador`.
 
 ### 1.3. Vínculos Híbridos (Início antes e Fim após 13/11/2019)
 - **Fase 1 (Início até 12/11/2019)**: Apuração em dias corridos de calendário.
@@ -32,6 +33,11 @@ Este documento especifica o regramento técnico e normativo adotado pela skill p
 - Carência = nº de **competências distintas** (concomitância conta 1 vez): até 12/11/2019, todo mês com vínculo (ainda que parcial); a partir de 13/11/2019, só competência apta (remuneração consolidada >= S.M.).
 - Fator de especialidade não entra (carência não admite conversão). Implementado em `apurar_carencia`; valor fixo no Quadro-Resumo — linhas de expansão manual não o atualizam.
 
+### 1.6. Plano Simplificado (MEI e LC 123)
+- Competência com indicador `IREC-MEI` (5%) ou `IREC-LC123` (11%) conta para a aposentadoria por idade e para a carência, mas **não** para as regras de tempo de contribuição (pontos, idade progressiva, pedágios) sem a complementação (Lei 8.212/1991, art. 21, §§ 2º e 3º).
+- Cada segmento informa `dias_plano_simplificado`; `apurar_plano_simplificado` soma o total e a parte até 12/11/2019, que as regras de transição descontam. O mês também coberto por vínculo pleno (emprego, salário-maternidade) não é descontado, qualquer que seja a ordem dos vínculos.
+- Competência já complementada: acrescente `"complementada": true` à remuneração no JSON.
+
 ---
 
 ## 2. Tratamento de Concomitância e Sobreposições
@@ -39,7 +45,7 @@ Este documento especifica o regramento técnico e normativo adotado pela skill p
 Implementado igual na planilha (fórmulas vivas da aba `Tempo de Contribuição`) e em `calcular_vinculos`; os dois têm de coincidir.
 
 1. **Linhas**: cada vínculo vira uma ou mais linhas (cortes na Reforma e nos períodos de fator de especialidade), sempre a partir da data de início original, na ordem dos vínculos. A linha de cima tem prioridade.
-2. **Cobertura da linha** (colunas ocultas P/Q): em mês cheio, o mês inteiro (dia 1 ao último dia) de cada competência; em dias corridos, de Data Início a Data Fim.
+2. **Cobertura da linha** (colunas ocultas P/Q): em mês cheio, o mês inteiro (dia 1 ao último dia) de cada competência; em dias corridos, de Data Início a Data Fim. Competência descartada (pós-Reforma, abaixo do S.M.) **não cobre** o mês: não gera tempo e não tira tempo de outro vínculo do mesmo mês. Na planilha: coluna oculta R = 1 quando a linha cobre todos os seus meses (dias corridos, pré-Reforma ou salário-maternidade); coluna oculta S = "Sim" no salário-maternidade.
 3. **Concomit. em dias corridos**: número de dias do período já cobertos por linhas anteriores.
 4. **Concomit. em mês cheio**: para cada competência computada da linha, a parcela do mês já coberta por linhas anteriores, a 30 ÷ (dias do mês) por dia coberto. Competência inteiramente coberta desconta 30; parcialmente coberta, a fração (ex.: empregado que sai em 12/11/2019 e segue em mês cheio: 12 + 18). Assim uma competência nunca gera mais que 30 dias no total, mesmo entre vínculos concomitantes ou de categorias diferentes.
 5. **Dias Líquidos** = arredondamento de (Dias Brutos − Concomit.) × Fator. Linha integralmente coberta fica com 0, com registro nas `Observações`.
@@ -84,14 +90,14 @@ Implementado em `_pontos_minimos_ec103`, `_idade_minima_progressiva_ec103`, `cal
 - Pontos mínimos (idade + tempo de contribuição na DER), tabela progressiva por ano:
   - Mulher: 86 (2019) → +1/ano → 100 (a partir de 2033).
   - Homem: 96 (2019) → +1/ano → 105 (a partir de 2028).
-- Coeficiente: **100%** da média aritmética simples de todo o PBC (sem redutor).
+- Coeficiente: 60% + 2%/ano completo acima de 20 anos (homem) ou 15 anos (mulher) — art. 15, § 4º, c/c art. 26, §§ 2º e 5º.
 - **Status**: totalmente implementado.
 
 ### 5.2. Pedágio de 50%
-- Aplicável somente a quem, em 13/11/2019, tinha **até 2 anos faltantes** para completar o tempo mínimo da regra anterior (35a/30a). Se o tempo já estava completo ou faltava mais de 2 anos, a regra não se aplica (verificação exige revisão humana).
+- Aplicável somente a quem, em 13/11/2019, tinha **menos de 2 anos faltantes** para completar o tempo mínimo da regra anterior (35a/30a). Se o tempo já estava completo ou faltavam 2 anos ou mais, a regra não se aplica (verificação exige revisão humana).
 - Tempo exigido = tempo já cumprido em 13/11/2019 + (tempo faltante nessa data × 1,5).
 - Carência: 180.
-- RMI = maior valor entre (média × fator previdenciário) e (100% da média). O fator previdenciário depende da **expectativa de sobrevida IBGE** (tábua do ano/idade da DER), que a skill **não possui internamente** — deve ser informada via `--expectativa-sobrevida <anos>`.
+- RMI = média × fator previdenciário, de aplicação **obrigatória**, sem opção pela média integral (Decreto 3.048/1999, art. 188-K, §§ 2º e 3º). O fator previdenciário depende da **expectativa de sobrevida IBGE** (tábua do ano/idade da DER), que a skill **não possui internamente** — deve ser informada via `--expectativa-sobrevida <anos>`.
   - Fórmula do fator previdenciário (Lei 9.876/1999, art. 7º): `Fp = (Tc×a/Es) × [1 + ((Id + Tc×a)/100)]`, onde `Tc` = tempo de contribuição (anos), `a` = 0,31 (alíquota fixa), `Id` = idade (anos), `Es` = expectativa de sobrevida (anos).
 - **Status**: elegibilidade (tempo/data) sempre calculada; RMI (fator previdenciário) **pendente** sem `--expectativa-sobrevida` — o relatório sinaliza isso explicitamente.
 
@@ -100,7 +106,7 @@ Implementado em `_pontos_minimos_ec103`, `_idade_minima_progressiva_ec103`, `cal
 - Pedágio de 100% sobre o tempo faltante em 13/11/2019 para completar o tempo mínimo da regra anterior (35a/30a): o tempo faltante nessa data é **dobrado**, não apenas somado uma vez.
   `Tempo exigido = Tempo cumprido até 12/11/2019 + 2 × Tempo faltante nessa data` (equivalente a `Tempo mínimo + Tempo faltante`).
 - Carência: 180.
-- Coeficiente: **100%** da média aritmética simples, sem fator previdenciário.
+- Coeficiente: **100%** da média aritmética simples, sem fator previdenciário (art. 26, § 3º, I) — a única regra com 100%.
 - **Status**: totalmente implementado.
 
 ### 5.4. Idade Mínima Progressiva
@@ -108,24 +114,27 @@ Implementado em `_pontos_minimos_ec103`, `_idade_minima_progressiva_ec103`, `cal
   - Mulher: 56 (2019) → 62 (estabiliza).
   - Homem: 61 (2019) → 65 (estabiliza).
 - Tempo mínimo: 30a (mulher) / 35a (homem). Carência: 180.
-- Coeficiente: reaproveita a fórmula da Regra Geral — 60% + 2%/ano **completo** (365 dias) de tempo de contribuição acima de 20 anos; fração de ano não gera acréscimo (vale p/ 5.5 e 5.8).
+- Coeficiente: 60% + 2%/ano **completo** (365 dias) de tempo de contribuição acima de 20 anos (homem) ou 15 anos (mulher filiada ao RGPS — art. 26, § 5º); fração de ano não gera acréscimo (vale p/ 5.1, 5.5 e 5.8). O coeficiente geral do Quadro-Resumo segue o mesmo critério conforme `--sexo`.
 - **Status**: totalmente implementado.
 
-### 5.5. Regra Permanente (Ordinária, pós-EC103 — não é regra de transição)
-- Regra definitiva do RGPS após a reforma (Art. 19/19-A do Dec. 3.048/99, redação dada pela EC 103/2019), aplicável independentemente de qualquer regra de transição, desde que cumpridos os requisitos.
-- Idade mínima: 65 anos (homem) / 62 anos (mulher), sem progressão. Tempo mínimo: 20 anos (homem) / 15 anos (mulher). Carência: 180.
-- Coeficiente: 60% + 2%/ano de tempo de contribuição acima do mínimo da própria regra (20a homem / 15a mulher).
-- **Status**: totalmente implementado. Incluída junto às 4 regras de transição na análise comparativa do Quadro-Resumo (item 5.6), já que concorre com elas.
+### 5.5. Aposentadoria por Idade — art. 18 (transição) ou art. 19 (permanente)
+- Filiado ao RGPS até 12/11/2019 (algum vínculo com início antes de 13/11/2019): **art. 18** — 62 anos (mulher) / 65 anos (homem) + **15 anos** de contribuição para ambos.
+- Filiado depois: **art. 19** — 62 anos (mulher) / 65 anos (homem) + 15 anos (mulher) / 20 anos (homem).
+- Conta o tempo total, inclusive o plano simplificado (1.6). Carência: 180.
+- Coeficiente: 60% + 2%/ano completo acima de 20 anos (homem) ou 15 anos (mulher), nos dois artigos.
+- **Status**: totalmente implementado. Incluída junto às regras de transição na análise comparativa do Quadro-Resumo (item 5.6).
 
 ### 5.6. Análise Comparativa — Sem Eleição Automática de "Melhor Regra"
-- O Quadro-Resumo mostra as 5 regras (4 de transição + a Regra Permanente), precedidas da Aposentadoria Especial quando houver `especialidade` (5.8), lado a lado, cada uma com: situação de elegibilidade na DER, data de cumprimento (já atingida ou projetada), e RMI estimada com o coeficiente correto daquela regra especificamente (não a fórmula única da Regra Geral).
+- O Quadro-Resumo mostra as 5 regras (pontos, idade progressiva, pedágios de 50% e 100% e a regra de idade), precedidas da Aposentadoria Especial quando houver `especialidade` (5.8), lado a lado, cada uma com: situação de elegibilidade na DER, data de cumprimento (já atingida ou projetada), e RMI estimada com o coeficiente correto daquela regra especificamente (não a fórmula única da Regra Geral).
 - Linhas de regras já elegíveis/cumpridas são destacadas em verde claro no Quadro-Resumo, para identificação visual rápida.
 - A ferramenta **não elege automaticamente** uma regra como "mais vantajosa" — a decisão de qual regra utilizar cabe ao operador/advogado, considerando o caso concreto (ex.: prioridade do cliente entre data de elegibilidade mais próxima ou maior RMI).
 
 ### 5.7. Método de Projeção de Data de Cumprimento
 - Para regras ainda não cumpridas na DER, a data futura de cumprimento é projetada assumindo **contribuição ordinária continuada a partir da DER**, sob a regra do mês cheio pós-EC103 (1 mês corrido = 1 mês cheio de 30 dias líquidos) — premissa confirmada com o usuário, ajustável manualmente depois conforme o caso.
 - Data de cumprimento = a mais tardia entre a projeção do tempo faltante e a data em que a idade mínima da regra (quando houver) é atingida (calculada diretamente a partir da data de nascimento).
-- Na Regra de Pontos, idade e tempo avançam juntos (1 ano de idade + 1 ano de tempo por ano corrido), então os pontos sobem 2/ano; a projeção usa a tabela de pontos vigente no ano da DER — se a data projetada cruzar virada de ano, o requisito de pontos pode mudar e deve ser revisado manualmente.
+- Pontos (5.1) e idade progressiva (5.4) usam o requisito **do ano em que a data projetada cai**, não o do ano da DER: a pontuação sobe até 100/105 (2033/2028) e a idade até 62/65 (2031/2027). Pontos: busca mês a mês a partir da DER; idade progressiva: ano a ano, a data mais tardia entre o aniversário da idade exigida no ano, o 1º de janeiro, a DER e o tempo mínimo.
+- As regras de tempo de contribuição projetam a partir do tempo sem o plano simplificado (1.6).
+- O coeficiente mostrado é o da DER; na data projetada o tempo é maior e o coeficiente também.
 - A RMI estimada por regra usa a média do PBC apurada **na DER** (não projetada) — a projeção de valores futuros de PBC introduziria hipóteses adicionais fora do escopo da skill.
 
 ### 5.8. Aposentadoria Especial — art. 19, § 1º, I, sem idade mínima (ADI 6309)

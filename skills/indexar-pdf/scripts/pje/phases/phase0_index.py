@@ -53,7 +53,7 @@ def _extrair_metadados_doc(pdf_path: Path) -> dict:
 
     numero = None
     titulo = meta.get("title", "") or ""
-    # Formato PJE: "PROCESSO: 0000000-00.0000.0.00.0000 - CLASSE"
+    # Formato PJE: "PROCESSO: 0000000-00.2025.4.01.0000 - CLASSE"
     if "PROCESSO:" in titulo:
         parte = titulo.split("PROCESSO:")[-1].strip()
         match = CNJ_RE.search(parte)

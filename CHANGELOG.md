@@ -4,6 +4,35 @@ Todas as mudanças relevantes deste projeto são documentadas neste arquivo.
 
 O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.7.1] - 2026-12-16
+
+### Corrigido
+
+- `scripts/pdf_ocr`: o módulo dependia de um pacote externo não distribuído, o que impedia o OCR do CNIS e todo o extrator do PJe na 0.7.0.
+- `esp-previdenciario`: `extrair_cnis.py`, `gerar_planilha_cnis.py` e `pdf_judicial.py` não faziam nada quando chamados pelo terminal.
+- `esp-previdenciario` (regras da EC nº 103/2019, nos dois motores: planilha e JSON/Markdown). **Refaça as análises de transição geradas com versões anteriores.**
+  - Regra de pontos: coeficiente de 60% + 2% por ano, em vez de 100% da média.
+  - Mulher: o acréscimo de 2% conta acima de 15 anos de contribuição, e não de 20.
+  - Pedágio de 50%: RMI é a média multiplicada pelo fator previdenciário, sem opção pela média integral (Decreto nº 3.048/1999, art. 188-K, §§ 2º e 3º); a regra exige menos de 2 anos faltantes em 13/11/2019.
+  - Aposentadoria por idade: 15 anos de contribuição para quem se filiou antes da reforma (art. 18); art. 19 só para quem se filiou depois.
+  - Projeções usam o requisito de pontos ou de idade do ano em que a data cai, e não o do ano da DER.
+  - Salário-maternidade conta após a reforma sem exigir remuneração; plano simplificado (MEI e LC 123) sem complementação não entra nas regras de tempo de contribuição.
+  - Competência descartada por ficar abaixo do salário mínimo não impede mais a contagem de outro vínculo no mesmo mês.
+  - Motor JSON/Markdown: período especial após 12/11/2019 sem conversão, como na planilha.
+- `auditar-prompt-injection`: texto em fonte branca sem fundo em PDF, que não era detectado.
+- `indexar-pdf`: página escaneada cujo texto nativo é só carimbo ou margem vai para OCR; extrações no mesmo segundo não dividem a pasta de saída; peça sem texto não interrompe a verificação.
+- `minutar-sentenca`: sem seção de julgamento antecipado quando houve decisão de saneamento.
+
+### Adicionado
+
+- `esp-previdenciario`: avisos de remuneração possivelmente truncada pelo OCR e de competências faltantes; tipo de filiado, indicadores do vínculo e espécie do benefício no JSON; carência e plano simplificado na análise JSON/Markdown.
+- Testes das correções acima e de igualdade entre as funções comuns dos dois motores.
+
+### Segurança
+
+- `indexar-pdf`: `caminho_txt` do índice não sai mais da pasta da extração.
+- Removidos números de processos das referências e dos comentários.
+
 ## [0.7.0] - 2026-12-05
 
 ### Adicionado

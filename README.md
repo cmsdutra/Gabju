@@ -6,7 +6,7 @@ O **gabju** é um *plugin* de agente de IA composto por um conjunto de **skills*
 
 Cada skill é um "roteiro de trabalho" escrito em Markdown que diz ao modelo **o que fazer, em que ordem, com quais modelos (templates) e regras de estilo, e quando parar para pedir a confirmação de quem está usando**. Algumas skills trazem também **scripts Python determinísticos**, usados quando a tarefa exige precisão aritmética ou extração mecânica (indexar um PDF, calcular tempo de contribuição, gerar uma tabela Price etc.).
 
-- **Versão atual:** `0.7.0` (ver [`plugin.json`](plugin.json))
+- **Versão atual:** `0.7.1` (ver [`plugin.json`](plugin.json))
 - **Formato:** [Agent Plugins 1.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json), com extensão `com.openai` (interface para o ChatGPT)
 - **Skills:** 22
 - **Idioma:** português do Brasil
@@ -994,7 +994,7 @@ python3 scripts/validate_plugin.py
 Saída esperada:
 
 ```text
-Plugin válido: gabju 0.6.0 (20 skills)
+Plugin válido: gabju 0.7.1 (22 skills)
 ```
 
 O validador verifica, entre outros pontos:

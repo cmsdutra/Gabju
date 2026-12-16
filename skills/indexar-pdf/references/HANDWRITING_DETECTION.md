@@ -156,7 +156,7 @@ Use para iterações futuras de threshold/pesos.
 ## Histórico
 
 - **2026-09-01**: Implementação inicial (Opção 1 — OpenCV)
-  - Motivo: Caso real de falha — OCR Tesseract não lia anotação manuscrita em peça 2280850062
+  - Motivo: Caso real de falha — OCR Tesseract não lia anotação manuscrita
   - Solução: Detectar e marcar no diagnostico, deixar para tratamento especial em Phase 4
 - **2026-09-14**: Correção de regressão — detector rebaixado a roteador
   - Motivo: OCR estava sendo acionado em páginas com texto nativo perfeitamente extraível

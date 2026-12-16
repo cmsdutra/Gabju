@@ -1,7 +1,7 @@
 """Varredura de PDF: o que o leitor humano não vê, mas o agente lê.
 
-Aponta texto invisível (modo de renderização 3, opacidade zero, fonte branca,
-corpo menor que 3 pt, fora da página), ações automáticas e JavaScript no
+Aponta texto invisível (modo de renderização 3, opacidade zero, fonte branca
+sem fundo colorido, corpo menor que 3 pt, fora da página), ações automáticas e JavaScript no
 catálogo, arquivos embutidos e anotações; depois varre o texto de cada página
 com `texto.varrer_texto`.
 
@@ -29,6 +29,34 @@ def _so_formatacao(texto: str) -> bool:
             continue
         return False
     return True
+
+
+def _branco(cor) -> bool:
+    """True se a cor do texttrace é branca (ou quase).
+
+    O PyMuPDF atual devolve tupla de floats no espaço de cor do texto (cinza: 1 valor, RGB: 3,
+    CMYK: 4); versões antigas devolviam inteiro 0xRRGGBB. A comparação só com o inteiro deixava
+    passar todo texto em fonte branca.
+    """
+    if isinstance(cor, int):
+        return cor == 0xFFFFFF
+    if isinstance(cor, (tuple, list)) and cor:
+        if len(cor) == 4:  # CMYK: branco = sem tinta
+            return all(c <= 0.03 for c in cor)
+        return all(c >= 0.97 for c in cor)
+    return False
+
+
+def _fundos(pagina, fitz, imagens: list) -> list:
+    """Áreas com fundo não branco (preenchimentos desenhados e imagens), nos dois sistemas de
+    coordenadas (ver `_areas_de_imagem`). Texto branco sobre elas é visível: faixa de título,
+    cabeçalho de tribunal, banner."""
+    try:
+        caixas = [d["rect"] for d in pagina.get_drawings()
+                  if d.get("fill") is not None and not _branco(tuple(d["fill"]))]
+    except Exception:
+        caixas = []
+    return caixas + [c * pagina.derotation_matrix for c in caixas] + imagens
 
 
 def _carimbo_pje(texto: str) -> bool:
@@ -79,6 +107,7 @@ def varrer_pdf(arquivo: str, limite: int) -> list[Achado]:
         # página girada (falso positivo em massa no PJe, 2026-11-21).
         caixa = pagina.rect * pagina.derotation_matrix
         imagens = _areas_de_imagem(pagina, fitz)
+        fundos = None  # calculado só se a página tiver texto branco
         camada_ocr = 0
 
         try:
@@ -99,8 +128,20 @@ def varrer_pdf(arquivo: str, limite: int) -> list[Achado]:
                 motivo = "modo de renderização 3 (texto invisível)"
             elif t.get("opacity", 1) == 0:
                 motivo = "opacidade zero"
-            elif t.get("color") in (0xFFFFFF, 16777215) and t.get("type") == 0:
-                motivo = "texto branco"
+            elif _branco(t.get("color")) and t.get("type") == 0:
+                if sum(c.isalnum() for c in texto) < 3:
+                    continue
+                if fundos is None:
+                    fundos = _fundos(pagina, fitz, imagens)
+                bbox = t.get("bbox")
+                if bbox and any(fitz.Rect(bbox).intersects(r) for r in fundos):
+                    continue  # branco sobre fundo colorido ou imagem: visível
+                # Invisível, mas comum em documento legítimo (títulos de seção dos acórdãos do
+                # STF, em branco para navegação): MÉDIA. Se contiver instrução, as regras de
+                # texto (varrer_texto, abaixo) dão ALTA.
+                achados.append(novo_achado(arquivo, local, "texto-branco-pdf",
+                                           "texto branco sem fundo (invisível)", texto, limite))
+                continue
             elif 0 < t.get("size", 12) < 3:
                 motivo = f"corpo {t.get('size'):.1f} (ilegível)"
             else:

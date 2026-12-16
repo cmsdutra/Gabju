@@ -8,7 +8,9 @@
 
 ## **FUNDAMENTAÇÃO**
 
-<se condição="não houve dilação probatória">
+// Houve decisão de saneamento → não há julgamento antecipado: omita a seção abaixo e a referência ao art. 355 do CPC; se o esqueleto da minuta já a trouxer, apague-a.
+
+<se condição="não houve decisão de saneamento nem dilação probatória">
 
 ### JULGAMENTO ANTECIPADO DE MÉRITO
 

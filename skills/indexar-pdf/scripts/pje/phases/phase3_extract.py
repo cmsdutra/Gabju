@@ -2,12 +2,16 @@
 Fase 3 — Extração Nativa de Texto e Triagem de Qualidade
 
 Para cada sub-documento (fitz.Document), tenta extrair o texto nativo página
-a página. Cada página passa por duas verificações:
+a página. Cada página passa pelas verificações abaixo:
 
   1. Volume mínimo: quantidade de caracteres alfanuméricos >= MIN_ALPHANUM_CHARS
   2. Legibilidade: proporção de caracteres alfanuméricos / total >= MIN_LEGIBLE_RATIO
-  3. Texto útil: volume mínimo após remover ruído típico de PJe/Supersapiens
+  3. Texto útil: volume mínimo após remover ruído típico de PJe/Supersapiens e as
+     linhas que se repetem nas páginas da peça (cabeçalho, rodapé, carimbo de
+     documento digital, como a certidão da junta comercial)
   4. Falso positivo: pouco texto útil + presença relevante de imagem
+  5. Imagem não lida: imagem cobrindo a página sem palavras nativas sobre ela
+     (o texto nativo é só carimbo ou margem; o conteúdo está na imagem)
 
 Páginas aprovadas têm seu texto acumulado.
 Páginas reprovadas são marcadas para OCR (Fase 4).
@@ -19,11 +23,16 @@ Retorno por peça:
     "paginas_ocr": list[int],     # índices 0-based das páginas que precisam de OCR
     "aprovadas": int,
     "reprovadas": int,
+    "diagnostico_paginas": list[dict],  # métricas e motivos por página
+    "reserva_nativa": dict[int, str],   # idx 0-based → texto nativo de página que foi ao OCR só
+                                        # por imagem não lida; volta se o OCR falhar
   }
 """
 
+import math
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 import pymupdf as fitz  # PyMuPDF
@@ -36,8 +45,10 @@ from pje.config import (
     MIN_ALPHANUM_CHARS,
     MIN_IMAGE_COVERAGE_FOR_OCR,
     MIN_LEGIBLE_RATIO,
+    MIN_PALAVRAS_SOBRE_IMAGEM,
     MIN_USEFUL_ALPHANUM_CHARS,
     MIN_USEFUL_WORDS,
+    REPETICAO_MIN_FRACAO,
 )
 from pje.logger import get_logger
 from pje.utils.detectar_manuscrito import detectar_manuscrito_em_pagina_fitz
@@ -63,14 +74,49 @@ _noise_line_patterns = (
 )
 
 
-def _remover_ruido_pje(texto: str) -> str:
-    """Remove linhas que normalmente são cabeçalho/rodapé, não conteúdo da peça."""
+_RE_DIGITOS = re.compile(r"\d+")
+_RE_ESPACOS = re.compile(r"\s+")
+
+#: Linhas mais curtas que isto (normalizadas) não contam como repetição: "Ementa", "1",
+#: "Página" repetem por acaso.
+REPETICAO_MIN_CARACTERES = 8
+
+
+def normalizar_linha(linha: str) -> str:
+    """Forma comparável de uma linha: minúsculas, números trocados por #, espaços únicos."""
+    return _RE_ESPACOS.sub(" ", _RE_DIGITOS.sub("#", linha.lower())).strip()
+
+
+def linhas_repetidas(textos: list[str], fracao: float = REPETICAO_MIN_FRACAO) -> frozenset[str]:
+    """Linhas (normalizadas) presentes em pelo menos `fracao` das páginas.
+
+    Cabeçalho, rodapé e carimbo de documento digital se repetem página a página; conteúdo, não.
+    Peça de uma página só: nada a comparar.
+    """
+    if len(textos) < 2:
+        return frozenset()
+    minimo = max(2, math.ceil(fracao * len(textos)))
+    contagem: Counter[str] = Counter()
+    for texto in textos:
+        contagem.update({n for n in (normalizar_linha(l) for l in (texto or "").splitlines())
+                         if len(n) >= REPETICAO_MIN_CARACTERES})
+    return frozenset(linha for linha, n in contagem.items() if n >= minimo)
+
+
+def _remover_ruido_pje(texto: str, repetidas: frozenset[str] = frozenset()) -> str:
+    """Remove linhas que normalmente são cabeçalho/rodapé, não conteúdo da peça.
+
+    `repetidas`: linhas normalizadas que se repetem nas páginas da peça (ver `linhas_repetidas`),
+    também removidas.
+    """
     linhas_uteis = []
     for linha in (texto or "").splitlines():
         stripped = linha.strip()
         if not stripped:
             continue
         if any(pattern.search(stripped) for pattern in _noise_line_patterns):
+            continue
+        if repetidas and normalizar_linha(stripped) in repetidas:
             continue
         linhas_uteis.append(stripped)
     return "\n".join(linhas_uteis)
@@ -99,6 +145,39 @@ def _image_coverage(page: fitz.Page) -> float:
     return min(image_area / page_area, 1.0)
 
 
+#: Imagem menor que isto (fração da página) não conta como "conteúdo em imagem": logotipo,
+#: brasão, QR code, selo.
+_FRACAO_IMAGEM_CONTEUDO = 0.05
+
+
+def _palavras_sobre_imagem(page: fitz.Page) -> int:
+    """Palavras nativas que ficam sobre imagens de conteúdo (≥ 5% da página).
+
+    PDF escaneado com OCR embutido tem a camada de texto em cima da imagem; página escaneada com
+    carimbo digital tem o texto fora dela (margem) ou nenhum. Conta a palavra cuja caixa fica
+    majoritariamente dentro da imagem.
+    """
+    area_pagina = max(page.rect.get_area(), 1.0)
+    rects = []
+    try:
+        for image in page.get_images(full=True):
+            for r in page.get_image_rects(image[0]):
+                r = r & page.rect
+                if r.get_area() / area_pagina >= _FRACAO_IMAGEM_CONTEUDO:
+                    rects.append(r)
+    except Exception:  # noqa: BLE001
+        return 0
+    if not rects:
+        return 0
+    total = 0
+    for w in page.get_text("words"):
+        caixa = fitz.Rect(w[:4])
+        area = caixa.get_area()
+        if area and any((caixa & r).get_area() > 0.5 * area for r in rects):
+            total += 1
+    return total
+
+
 def _tem_conteudo_grafico(page: fitz.Page) -> bool:
     """
     Diz se há QUALQUER tinta na página além da camada de texto — imagem
@@ -121,7 +200,8 @@ def _tem_conteudo_grafico(page: fitz.Page) -> bool:
         return True
 
 
-def _avaliar_pagina(texto: str, page: fitz.Page, forcar_ocr: bool = False) -> dict:
+def _avaliar_pagina(texto: str, page: fitz.Page, forcar_ocr: bool = False,
+                    repetidas: frozenset[str] = frozenset()) -> dict:
     """
     Retorna diagnóstico de qualidade da extração nativa.
 
@@ -133,6 +213,9 @@ def _avaliar_pagina(texto: str, page: fitz.Page, forcar_ocr: bool = False) -> di
       - não há texto nativo algum; ou
       - o texto nativo é insuficiente/ilegível E há evidência de que o
         conteúdo real está em imagem (falso positivo de extração nativa); ou
+      - uma imagem cobre a página e quase nenhuma palavra nativa fica sobre ela:
+        o texto nativo é carimbo/margem e o conteúdo da imagem nunca foi lido
+        (ex.: contrato social escaneado com a certidão da junta); ou
       - `forcar_ocr` foi sinalizado pela Fase 1 (fonte com encoding
         corrompido no documento inteiro — ver `forcar_ocr` em `extrair_peca`).
 
@@ -143,7 +226,7 @@ def _avaliar_pagina(texto: str, page: fitz.Page, forcar_ocr: bool = False) -> di
     total = len(texto)
     alfanum = len(_alphanum_re.findall(texto))
     ratio = alfanum / total if total else 0.0
-    texto_util = _remover_ruido_pje(texto)
+    texto_util = _remover_ruido_pje(texto, repetidas)
     alfanum_util = len(_alphanum_re.findall(texto_util))
     palavras_uteis = len(_word_re.findall(texto_util))
     cobertura_imagem = _image_coverage(page)
@@ -187,6 +270,8 @@ def _avaliar_pagina(texto: str, page: fitz.Page, forcar_ocr: bool = False) -> di
             motivos.append("baixa_legibilidade")
         if texto_util_insuficiente and (imagem_relevante or texto_apenas_ruido):
             motivos.append("falso_positivo_texto_nativo")
+        elif imagem_relevante and _palavras_sobre_imagem(page) < MIN_PALAVRAS_SOBRE_IMAGEM:
+            motivos.append("imagem_sem_texto_nativo")
 
     # Roteamento de manuscrito — só em página já reprovada. O detector é
     # visual e enviesado para cima em impresso nítido (ver config.py), por
@@ -263,14 +348,21 @@ def extrair_peca(
     paginas_texto = []
     paginas_ocr = []
     diagnostico_paginas = []
+    reserva_nativa = {}
     aprovadas = 0
     reprovadas = 0
+
+    textos = [doc[p].get_text("text") for p in range(pagina_inicial, pagina_final + 1)]
+    repetidas = linhas_repetidas(textos)
+    if repetidas:
+        log.debug("Extração | Peça %s | %d linha(s) repetida(s) nas páginas (cabeçalho/rodapé/carimbo)",
+                  num, len(repetidas))
 
     for pagina_absoluta in range(pagina_inicial, pagina_final + 1):
         idx = pagina_absoluta - pagina_inicial
         page = doc[pagina_absoluta]
-        texto = page.get_text("text")
-        diagnostico = _avaliar_pagina(texto, page, forcar_ocr=forcar_ocr)
+        texto = textos[idx]
+        diagnostico = _avaliar_pagina(texto, page, forcar_ocr=forcar_ocr, repetidas=repetidas)
         diagnostico_paginas.append({"pagina": idx + 1, **diagnostico})
 
         if diagnostico["aprovada"]:
@@ -292,6 +384,8 @@ def extrair_peca(
             )
         else:
             paginas_ocr.append(idx)
+            if diagnostico["motivos"] == ["imagem_sem_texto_nativo"]:
+                reserva_nativa[idx] = texto
             paginas_texto.append({
                 "pagina": idx + 1,
                 "texto": "",
@@ -316,7 +410,31 @@ def extrair_peca(
         "aprovadas": aprovadas,
         "reprovadas": reprovadas,
         "diagnostico_paginas": diagnostico_paginas,
+        "reserva_nativa": reserva_nativa,
     }
+
+
+def restaurar_reserva_nativa(res3: dict, diagnostico_ocr: dict, textos_ocr: dict[int, str]) -> list[int]:
+    """Páginas que foram ao OCR só por imagem não lida e cujo OCR falhou voltam ao texto nativo
+    (que era suficiente): melhor o texto digitado sem o conteúdo da imagem do que um marcador de
+    erro. Ex.: relatório policial com fotos em que o OCR desiste da foto. Devolve os índices
+    restaurados (0-based). Altera res3, diagnostico_ocr e textos_ocr no lugar."""
+    restauradas = []
+    for diag in diagnostico_ocr.get("paginas", []):
+        idx = diag.get("pagina", 0) - 1
+        if idx not in res3.get("reserva_nativa", {}):
+            continue
+        texto_ocr = textos_ocr.get(idx, "")
+        if diag.get("status") != "pendente" and not texto_ocr.startswith("[ERRO"):
+            continue
+        res3["paginas_texto"][idx] = {"pagina": idx + 1, "texto": res3["reserva_nativa"][idx], "fonte": "nativo"}
+        textos_ocr.pop(idx, None)
+        diag["status"] = "nativo_mantido"
+        restauradas.append(idx)
+    if restauradas:
+        diagnostico_ocr["pendentes"] = sum(1 for d in diagnostico_ocr["paginas"] if d.get("status") == "pendente")
+        diagnostico_ocr["status"] = "pendente" if diagnostico_ocr["pendentes"] else "resolvido"
+    return restauradas
 
 
 def executar(pecas_docs: dict) -> dict:

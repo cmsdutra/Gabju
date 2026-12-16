@@ -12,6 +12,7 @@ import os
 import sys
 import json
 import math
+import re
 import argparse
 from datetime import datetime, date, timedelta
 from calendar import monthrange
@@ -124,6 +125,27 @@ def _arredondar(x: float) -> int:
     """Arredondamento meio-para-cima, idêntico ao ROUND(x;0) da planilha para x >= 0."""
     return int(math.floor(x + 0.5))
 
+# Indicadores de recolhimento no plano simplificado (Lei 8.212/91, art. 21, § 2º): 11% (LC 123) ou
+# 5% (MEI). A competência conta para idade e carência, mas não para regra de tempo de
+# contribuição sem a complementação do § 3º (marcar a remuneração com "complementada": true).
+INDICADORES_PLANO_SIMPLIFICADO = {"IREC-LC123", "IREC-MEI"}
+
+
+def _plano_simplificado(rem: Dict[str, Any]) -> bool:
+    """Remuneração recolhida no plano simplificado e não complementada."""
+    if rem.get("complementada"):
+        return False
+    tokens = {t.strip() for t in re.split(r"[,\s]+", rem.get("indicadores") or "") if t.strip()}
+    return bool(tokens & INDICADORES_PLANO_SIMPLIFICADO)
+
+
+def _e_salario_maternidade(v: Dict[str, Any]) -> bool:
+    """Benefício de salário-maternidade (espécie 80), pela espécie ou pelo nome."""
+    if v.get("origem") != "Benefício" and v.get("cod_recolhimento") != "12":
+        return False
+    return str(v.get("especie_beneficio") or "") == "80" or "MATERNIDADE" in (v.get("empregador") or "").upper()
+
+
 def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = None) -> Tuple[List[Dict[str, Any]], int, int, int]:
     """
     Apura o tempo de contribuição linha a linha, espelhando exatamente as fórmulas vivas da aba
@@ -143,6 +165,12 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
       dia do mês vale 30/dias-do-mês). Assim uma competência nunca gera mais que 30 dias no total,
       inclusive no mês da Reforma e entre vínculos de categorias diferentes.
     - Dias Líquidos = arredondamento de (Dias Brutos - Concomit.) x Fator.
+    - Salário-maternidade (B80) é tempo de contribuição por si (Decreto 3.048/99, art. 19-C): após a
+      Reforma, os meses do benefício contam sem exigir remuneração >= salário mínimo.
+    - Competência descartada (abaixo do mínimo) não cobre o mês: outro vínculo do mesmo mês ainda conta.
+    - Plano simplificado (IREC-LC123, IREC-MEI): cada segmento informa em `dias_plano_simplificado`
+      os dias líquidos dessas competências, que as regras de tempo de contribuição descontam
+      (ver `apurar_plano_simplificado`).
     """
     der = parse_date_br(der_str) if der_str else None
     vinculos_calculados = []
@@ -161,6 +189,11 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
         return total_remun_global[c_key] >= sm_val
 
     dias_cobertos = set()
+    # Dias cobertos por contribuição plena (fora do plano simplificado): um mês de MEI coberto
+    # também por emprego ou salário-maternidade conta para as regras de tempo de contribuição,
+    # qualquer que seja a ordem dos vínculos.
+    dias_plenos = set()
+    simplificado_por_segmento = []  # (segmento, fator, [(mês, parcela de dias), ...])
     total_dias_liquidos_geral = 0
     total_dias_pre_reforma = 0
     total_dias_pos_reforma = 0
@@ -218,6 +251,8 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
 
         # 2. Linhas (segmentos) a partir do início original; a concomitância é descontada por linha.
         especialidade_periodos = v.get("especialidade") or []
+        maternidade = _e_salario_maternidade(v)
+        simplificadas = {r["competencia"] for r in v.get("remunerações", []) if _plano_simplificado(r)}
         segmentos_datas = _construir_segmentos_vinculo(dt_ini_orig, dt_fim, especialidade_periodos)
 
         dias_liquidos_vinculo = 0
@@ -240,17 +275,20 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
                 while d <= seg_fim:
                     meses.append(d)
                     d = _fim_mes(d) + timedelta(days=1)
-                if seg_ini >= DATA_REFORMA:
+                if seg_ini >= DATA_REFORMA and not maternidade:
                     computados = [m for m in meses if competencia_apta(m)]
                     descartados = len(meses) - len(computados)
                 else:
                     computados, descartados = meses, 0
                 bruto = 30 * len(computados)
                 concomit = 0.0
+                meses_simplificado = []
                 for m in computados:
                     dim = monthrange(m.year, m.month)[1]
                     cobertos = sum(1 for k in range(dim) if (m + timedelta(days=k)) in dias_cobertos)
                     concomit += cobertos * 30 / dim
+                    if f"{m.month:02d}/{m.year}" in simplificadas:
+                        meses_simplificado.append((m, 30 - cobertos * 30 / dim))
                 if tipo_seg == "pre":
                     obs_seg = f"Mês cheio pré-reforma ({len(computados)} competências a 30d) para categoria {cod_rec}."
                 else:
@@ -261,6 +299,7 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
                 cob_ini, cob_fim = seg_ini, seg_fim
                 bruto = (seg_fim - seg_ini).days + 1
                 concomit = float(sum(1 for k in range(bruto) if (seg_ini + timedelta(days=k)) in dias_cobertos))
+                meses_simplificado = []
                 obs_seg = "Dias corridos (categoria não sujeita a mês cheio pré-reforma)."
 
             if bruto > 0 and concomit >= bruto:
@@ -276,9 +315,21 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
             carencia_seg = [f"{m.month:02d}/{m.year}" for m in computados] if mes_cheio else \
                 sorted({f"{(seg_ini + timedelta(days=k)).month:02d}/{(seg_ini + timedelta(days=k)).year}" for k in range(bruto)})
 
+            if maternidade and tipo_seg == "pos":
+                obs_seg += " Salário-maternidade: conta sem remuneração (Decreto 3.048/99, art. 19-C)."
             liquido = _arredondar((bruto - concomit) * fator_seg)
-            for k in range((cob_fim - cob_ini).days + 1):
-                dias_cobertos.add(cob_ini + timedelta(days=k))
+            if mes_cheio:
+                # Só os meses computados cobrem o calendário: competência descartada não gera tempo.
+                meses_simpl = {m for m, _ in meses_simplificado}
+                for m in computados:
+                    for k in range(monthrange(m.year, m.month)[1]):
+                        dias_cobertos.add(m + timedelta(days=k))
+                        if m not in meses_simpl:
+                            dias_plenos.add(m + timedelta(days=k))
+            else:
+                for k in range((cob_fim - cob_ini).days + 1):
+                    dias_cobertos.add(cob_ini + timedelta(days=k))
+                    dias_plenos.add(cob_ini + timedelta(days=k))
 
             dias_liquidos_vinculo += liquido
             concomit_vinculo += concomit
@@ -287,7 +338,7 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
             else:
                 dias_pos_vinculo += liquido
 
-            segmentos_out.append({
+            seg_out = {
                 "inicio": format_date_br(seg_ini),
                 "fim": format_date_br(seg_fim),
                 "tipo": tipo_seg,
@@ -299,9 +350,13 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
                 "concomitancia": concomit,
                 "dias_liquidos": liquido,
                 "dias_simples": _arredondar(bruto - concomit),
+                "dias_plano_simplificado": 0,  # apurado depois do laço (ver dias_plenos)
                 "competencias_carencia": carencia_seg,
                 "observacoes": obs_seg,
-            })
+            }
+            segmentos_out.append(seg_out)
+            if meses_simplificado:
+                simplificado_por_segmento.append((seg_out, fator_seg, meses_simplificado))
 
         if dias_pre_vinculo > 0 and dias_pos_vinculo > 0:
             mes_cheio_status = "Parcial"
@@ -333,10 +388,45 @@ def calcular_vinculos(vinculos: List[Dict[str, Any]], der_str: Optional[str] = N
             "segmentos": segmentos_out,
             "amd": dias_para_amd(dias_liquidos_vinculo),
             "carencia": "Sim",
+            "conta_sem_remuneracao": maternidade,
             "observacoes": "; ".join(obs_list)
         })
 
+    # Plano simplificado: a parcela de cada mês que nenhum vínculo pleno cobre (em qualquer ordem).
+    for seg_out, fator_seg, meses_simplificado in simplificado_por_segmento:
+        dias = 0.0
+        for m, parcela in meses_simplificado:
+            dim = monthrange(m.year, m.month)[1]
+            plenos = sum(1 for k in range(dim) if (m + timedelta(days=k)) in dias_plenos)
+            dias += max(0.0, min(parcela, (dim - plenos) * 30 / dim))
+        seg_out["dias_plano_simplificado"] = _arredondar(dias * fator_seg)
+        if seg_out["dias_plano_simplificado"]:
+            seg_out["observacoes"] += (f" {seg_out['dias_plano_simplificado']} dia(s) no plano simplificado "
+                                       f"(IREC-LC123/IREC-MEI): contam para idade e carência, não para regra de "
+                                       f"tempo de contribuição sem complementação.")
+
     return vinculos_calculados, total_dias_liquidos_geral, total_dias_pre_reforma, total_dias_pos_reforma
+
+def apurar_plano_simplificado(vinculos_calc: List[Dict[str, Any]]) -> Tuple[int, int]:
+    """Dias líquidos no plano simplificado sem complementação: (total, até 12/11/2019).
+
+    Valem para aposentadoria por idade e carência; as regras de tempo de contribuição (pontos,
+    idade progressiva, pedágios) os descontam (Lei 8.212/91, art. 21, §§ 2º e 3º).
+    """
+    total = pre = 0
+    for v in vinculos_calc:
+        for s in v.get("segmentos", []):
+            d = s.get("dias_plano_simplificado", 0)
+            total += d
+            if s.get("tipo") == "pre":
+                pre += d
+    return total, pre
+
+
+def filiado_antes_da_reforma(vinculos_calc: List[Dict[str, Any]]) -> bool:
+    """Algum vínculo começou antes de 13/11/2019 (define a regra de idade: art. 18 ou art. 19)."""
+    return any((parse_date_br(v.get("inicio")) or DATA_REFORMA) < DATA_REFORMA for v in vinculos_calc)
+
 
 def apurar_carencia(vinculos_calc: List[Dict[str, Any]]) -> int:
     """
@@ -505,63 +595,128 @@ def _data_cumprimento_regra(der: date, data_nascimento: date, tempo_atual_anos: 
         return max(data_tempo, data_idade)
     return data_tempo
 
+def _coeficiente_ec103(anos_completos: int, sexo: str) -> float:
+    """60% + 2% por ano completo de contribuição acima de 20 anos (homem) ou 15 anos (mulher).
+
+    EC 103/2019, art. 26, § 2º (regra geral) e § 5º (para a mulher filiada ao RGPS, o acréscimo
+    começa acima de 15 anos). Vale para pontos, idade progressiva, idade e regra permanente
+    (Decreto 3.048/1999, arts. 188-H, § 3º, 188-I, § 4º, e 188-J, § 3º).
+    """
+    base = 15 if sexo == "F" else 20
+    return 0.6 + max(0, anos_completos - base) * 0.02
+
+
+def _idade_em(data_nascimento: date, d: date) -> float:
+    """Idade em anos (fração pelo ano de 365,25 dias), como no restante do motor."""
+    return (d - data_nascimento).days / 365.25
+
+
+def _tempo_em(der: date, tempo_der_anos: float, d: date) -> float:
+    """Tempo projetado: contribuição continuada a partir da DER, 30 dias por competência (mês cheio)."""
+    meses = (d.year - der.year) * 12 + (d.month - der.month)
+    return tempo_der_anos + max(0, meses) * 30 / 365.0
+
+
+def _projetar_pontos(der: date, data_nascimento: date, tempo_der_anos: float, tempo_min: float, sexo: str,
+                     limite_meses: int = 12 * 80) -> Optional[date]:
+    """Primeira data (mês a mês a partir da DER) com pontos >= mínimo DO ANO dessa data e tempo mínimo.
+
+    A tabela do art. 15 sobe 1 ponto por ano (mulher até 100 em 2033; homem até 105 em 2028): a
+    projeção usa o requisito do ano em que a data cai, não o do ano da DER.
+    """
+    for m in range(limite_meses + 1):
+        d = _add_months(der, m)
+        tempo = _tempo_em(der, tempo_der_anos, d)
+        if tempo >= tempo_min and _idade_em(data_nascimento, d) + tempo >= _pontos_minimos_ec103(d.year, sexo):
+            return d
+    return None
+
+
+def _projetar_idade_progressiva(der: date, data_nascimento: date, tempo_der_anos: float, tempo_min: float,
+                                sexo: str, limite_anos: int = 80) -> Optional[date]:
+    """Primeira data com a idade mínima DO ANO dessa data (art. 16, +6 meses/ano) e o tempo mínimo.
+
+    Ano a ano: a data mais cedo no ano Y é a mais tardia entre o aniversário da idade exigida em Y,
+    o 1º de janeiro de Y, a DER e a data em que o tempo mínimo é atingido; vale se cair em Y.
+    """
+    data_tempo, _ = _projetar_data_por_tempo(der, tempo_der_anos, tempo_min)
+    for ano in range(der.year, der.year + limite_anos + 1):
+        data_idade = _data_idade_minima(data_nascimento, _idade_minima_progressiva_ec103(ano, sexo))
+        d = max(data_idade, date(ano, 1, 1), der, data_tempo)
+        if d.year == ano:
+            return d
+    return None
+
+
 def analisar_transicoes_ec103(sexo: str, data_nascimento: date, der: date, total_dias_geral: int,
                                 total_dias_pre_reforma: int, expectativa_sobrevida: Optional[float] = None,
-                                media_pbc: Optional[float] = None) -> List[Dict[str, Any]]:
+                                media_pbc: Optional[float] = None, dias_plano_simplificado: int = 0,
+                                dias_plano_simplificado_pre: int = 0,
+                                filiado_antes_reforma: bool = True) -> List[Dict[str, Any]]:
     """
-    Avalia elegibilidade e coeficiente estimado nas 4 regras de transição da EC 103/2019
-    (Regra de Pontos, Pedágio 50%, Pedágio 100%, Idade Mínima Progressiva) e também na
-    Regra Permanente/Ordinária pós-EC103 (que não é regra de transição, mas concorre com
-    elas — aplicável se os requisitos definitivos forem cumpridos independentemente).
+    Elegibilidade, data de cumprimento e coeficiente nas regras da EC 103/2019: pontos (art. 15),
+    idade progressiva (art. 16), pedágio de 50% (art. 17), pedágio de 100% (art. 20) e a regra de
+    idade — art. 18 (transição) para quem se filiou antes de 13/11/2019; art. 19 (permanente) para
+    quem se filiou depois. Cada resultado traz `id` estável: pontos, idade_progressiva, pedagio50,
+    pedagio100, idade.
 
-    ATENÇÃO — uso jurídico: os números de artigo citados seguem a sistematização doutrinária
-    usual da EC 103/2019, mas devem ser conferidos pelo profissional contra o texto oficial
-    antes de constar em peça formal. Tabelas de pontos/idade e percentuais de coeficiente são
-    parâmetros normativos estáveis e goza de alta confiabilidade.
+    - Tempo das regras de tempo de contribuição (pontos, idade progressiva, pedágios) = tempo total
+      menos o plano simplificado sem complementação (Lei 8.212/91, art. 21, §§ 2º e 3º). A regra de
+      idade usa o tempo total.
+    - Coeficiente (art. 26, §§ 2º e 5º): 60% + 2% por ano completo acima de 20 anos (homem) ou 15
+      (mulher); só o pedágio de 100% paga 100% da média (art. 26, § 3º, I); o pedágio de 50% usa o
+      fator previdenciário (art. 17, parágrafo único).
+    - Projeção: contribuição continuada a partir da DER, com o requisito de pontos ou de idade do
+      ano em que a data cai (as tabelas sobem até 100/105 pontos e 62/65 anos).
+
+    ATENÇÃO — uso jurídico: conferir os dispositivos com o texto oficial antes de usar em peça.
     """
-    idade_der_anos = (der - data_nascimento).days / 365.25
+    idade_der_anos = _idade_em(data_nascimento, der)
     tempo_total_anos = total_dias_geral / 365.0
-    tempo_ate_reforma_anos = total_dias_pre_reforma / 365.0
+    dias_tc = max(0, total_dias_geral - dias_plano_simplificado)
+    dias_tc_pre = max(0, total_dias_pre_reforma - dias_plano_simplificado_pre)
+    tempo_tc_anos = dias_tc / 365.0
+    tempo_ate_reforma_anos = dias_tc_pre / 365.0
     ano_der = der.year
+    base_coef = 15 if sexo == "F" else 20
+    txt_simplificado = (f" Desconta {dias_plano_simplificado} dia(s) do plano simplificado sem complementação "
+                        f"(Lei 8.212/91, art. 21, § 3º)." if dias_plano_simplificado else "")
+    obs_coef_futuro = ("Coeficiente calculado com o tempo da DER; na data projetada o tempo será maior "
+                       "e o coeficiente também.")
 
     resultados = []
 
-    # 1. Regra de Pontos
+    # 1. Regra de Pontos (art. 15)
     tempo_min = 30.0 if sexo == "F" else 35.0
     pontos_min = _pontos_minimos_ec103(ano_der, sexo)
-    pontos_apurados = idade_der_anos + tempo_total_anos
-    elegivel = tempo_total_anos >= tempo_min and pontos_apurados >= pontos_min
-    if elegivel:
-        data_cumprimento_pontos = der
-    else:
-        pontos_faltantes = max(0.0, pontos_min - pontos_apurados)
-        tempo_faltante_min = max(0.0, tempo_min - tempo_total_anos)
-        # Idade e tempo avançam juntos 1:1 com o tempo real decorrido, então os pontos
-        # sobem 2 por ano (1 de idade + 1 de tempo) enquanto a contribuição continuar.
-        t_necessario = max(pontos_faltantes / 2.0, tempo_faltante_min)
-        meses_falt = math.ceil(t_necessario * 12)
-        data_cumprimento_pontos = _add_months(der, meses_falt)
-    rmi_pontos = media_pbc if media_pbc is not None else None
+    pontos_apurados = idade_der_anos + tempo_tc_anos
+    elegivel = tempo_tc_anos >= tempo_min and pontos_apurados >= pontos_min
+    data_cumprimento_pontos = der if elegivel else _projetar_pontos(der, data_nascimento, tempo_tc_anos, tempo_min, sexo)
+    coef_pontos = _coeficiente_ec103(math.floor(tempo_tc_anos), sexo)
     resultados.append({
-        "regra": "Regra de Pontos",
-        "requisitos": f"Tempo mín. {tempo_min:.0f} anos + {pontos_min} pontos (idade + tempo) na DER + carência 180.",
+        "id": "pontos",
+        "regra": "Regra de Pontos (art. 15)",
+        "requisitos": f"Tempo mín. {tempo_min:.0f} anos + {pontos_min} pontos (idade + tempo) em {ano_der}; "
+                      f"a pontuação sobe 1 por ano até {100 if sexo == 'F' else 105}. Carência 180.",
         "situacao": "Elegível" if elegivel else "Não elegível",
-        "detalhe": f"Tempo apurado: {tempo_total_anos:.2f}a | Pontos apurados: {pontos_apurados:.2f} (mín. {pontos_min})",
-        "coeficiente": "100% da média aritmética simples (integral).",
+        "detalhe": f"Tempo apurado: {tempo_tc_anos:.2f}a | Pontos apurados: {pontos_apurados:.2f} (mín. {pontos_min})",
+        "coeficiente": f"{coef_pontos*100:.0f}% da média (60% + 2%/ano completo acima de {base_coef}a — art. 26, § 2º"
+                       f"{' e § 5º' if sexo == 'F' else ''}).",
         "implementado": True,
-        "observacao": "Carência (180 contribuições) deve ser conferida no KPI 'Carência (competências)'." + ("" if elegivel else " Projeção de data usa a tabela de pontos vigente no ano da DER; se a data projetada cruzar virada de ano, revisar manualmente."),
+        "observacao": ("Carência (180 contribuições) deve ser conferida no KPI 'Carência (competências)'."
+                       + txt_simplificado + ("" if elegivel else " " + obs_coef_futuro)),
         "data_cumprimento": data_cumprimento_pontos,
         "ja_cumprido": elegivel,
-        "rmi_estimada": rmi_pontos,
+        "rmi_estimada": media_pbc * coef_pontos if media_pbc is not None else None,
     })
 
-    # 2. Pedágio de 50%
+    # 2. Pedágio de 50% (art. 17)
     faltante_reforma = max(0.0, tempo_min - tempo_ate_reforma_anos)
-    aplicavel_pedagio50 = 0.0 < faltante_reforma <= 2.0
+    aplicavel_pedagio50 = 0.0 < faltante_reforma < 2.0
     tempo_necessario_50 = tempo_ate_reforma_anos + faltante_reforma * 1.5
     if not aplicavel_pedagio50:
-        situacao_50 = "Não aplicável (em 13/11/2019 já tinha o tempo mínimo ou faltavam mais de 2 anos)"
-    elif tempo_total_anos >= tempo_necessario_50:
+        situacao_50 = "Não aplicável (em 13/11/2019 já tinha o tempo mínimo ou faltavam 2 anos ou mais)"
+    elif tempo_tc_anos >= tempo_necessario_50:
         situacao_50 = "Elegível"
     else:
         situacao_50 = "Regra aplicável, tempo ainda não atingido"
@@ -570,88 +725,99 @@ def analisar_transicoes_ec103(sexo: str, data_nascimento: date, der: date, total
         implementado_50 = True
         rmi_50 = None
     elif expectativa_sobrevida:
-        fp = calcular_fator_previdenciario(tempo_total_anos, idade_der_anos, expectativa_sobrevida)
-        coef_50 = f"Fator previdenciário calculado: {fp:.4f} (Es={expectativa_sobrevida}a). RMI = maior valor entre (média x fator) e 100% da média."
+        fp = calcular_fator_previdenciario(tempo_tc_anos, idade_der_anos, expectativa_sobrevida)
+        coef_50 = f"Fator previdenciário calculado: {fp:.4f} (Es={expectativa_sobrevida}a). RMI = média x fator, de aplicação obrigatória (Decreto 3.048/99, art. 188-K, §§ 2º e 3º)."
         implementado_50 = True
-        rmi_50 = max(media_pbc * fp, media_pbc) if media_pbc is not None else None
+        rmi_50 = media_pbc * fp if media_pbc is not None else None
     else:
         coef_50 = "RMI pendente — depende do fator previdenciário (expectativa de sobrevida IBGE do ano/idade da DER). Informe via --expectativa-sobrevida <anos>."
         implementado_50 = False
         rmi_50 = None
     if aplicavel_pedagio50:
-        data_cumprimento_50, ja_50 = _projetar_data_por_tempo(der, tempo_total_anos, tempo_necessario_50)
+        data_cumprimento_50, ja_50 = _projetar_data_por_tempo(der, tempo_tc_anos, tempo_necessario_50)
     else:
         data_cumprimento_50, ja_50 = None, False
     resultados.append({
-        "regra": "Pedágio de 50%",
-        "requisitos": f"Só se aplica a quem, em 13/11/2019, tinha até 2 anos faltantes p/ completar {tempo_min:.0f}a. Tempo exigido = tempo cumprido + 1,5x tempo faltante nessa data. Carência 180.",
+        "id": "pedagio50",
+        "regra": "Pedágio de 50% (art. 17)",
+        "requisitos": f"Só se aplica a quem, em 13/11/2019, tinha menos de 2 anos faltantes p/ completar {tempo_min:.0f}a. Tempo exigido = tempo cumprido + 1,5x tempo faltante nessa data. Carência 180.",
         "situacao": situacao_50,
-        "detalhe": f"Tempo até 12/11/2019: {tempo_ate_reforma_anos:.2f}a | Faltante nessa data: {faltante_reforma:.2f}a | Tempo exigido: {tempo_necessario_50:.2f}a | Tempo apurado: {tempo_total_anos:.2f}a",
+        "detalhe": f"Tempo até 12/11/2019: {tempo_ate_reforma_anos:.2f}a | Faltante nessa data: {faltante_reforma:.2f}a | Tempo exigido: {tempo_necessario_50:.2f}a | Tempo apurado: {tempo_tc_anos:.2f}a",
         "coeficiente": coef_50,
         "implementado": implementado_50,
-        "observacao": "Enquadramento (faltante <= 2 anos em 13/11/2019) exige revisão humana antes de uso formal.",
+        "observacao": "Enquadramento (faltante < 2 anos em 13/11/2019) exige revisão humana antes de uso formal." + txt_simplificado,
         "data_cumprimento": data_cumprimento_50,
         "ja_cumprido": ja_50,
         "rmi_estimada": rmi_50,
     })
 
-    # 3. Pedágio de 100%
+    # 3. Pedágio de 100% (art. 20) — único com 100% da média (art. 26, § 3º, I)
     idade_min_100 = 57.0 if sexo == "F" else 60.0
     tempo_necessario_100 = tempo_ate_reforma_anos + 2 * faltante_reforma
-    elegivel_100 = idade_der_anos >= idade_min_100 and tempo_total_anos >= tempo_necessario_100
-    data_cumprimento_100 = _data_cumprimento_regra(der, data_nascimento, tempo_total_anos, tempo_necessario_100, idade_min_100)
-    rmi_100 = media_pbc if media_pbc is not None else None
+    elegivel_100 = idade_der_anos >= idade_min_100 and tempo_tc_anos >= tempo_necessario_100
+    data_cumprimento_100 = _data_cumprimento_regra(der, data_nascimento, tempo_tc_anos, tempo_necessario_100, idade_min_100)
     resultados.append({
-        "regra": "Pedágio de 100%",
+        "id": "pedagio100",
+        "regra": "Pedágio de 100% (art. 20)",
         "requisitos": f"Idade mín. {idade_min_100:.0f}a + pedágio de 100% sobre o tempo faltante em 13/11/2019 p/ completar {tempo_min:.0f}a + carência 180.",
         "situacao": "Elegível" if elegivel_100 else "Não elegível",
-        "detalhe": f"Idade na DER: {idade_der_anos:.2f}a (mín. {idade_min_100:.0f}a) | Tempo exigido: {tempo_necessario_100:.2f}a | Tempo apurado: {tempo_total_anos:.2f}a",
-        "coeficiente": "100% da média aritmética simples (integral), sem fator previdenciário.",
+        "detalhe": f"Idade na DER: {idade_der_anos:.2f}a (mín. {idade_min_100:.0f}a) | Tempo exigido: {tempo_necessario_100:.2f}a | Tempo apurado: {tempo_tc_anos:.2f}a",
+        "coeficiente": "100% da média aritmética simples (art. 26, § 3º, I), sem fator previdenciário.",
         "implementado": True,
-        "observacao": "",
+        "observacao": txt_simplificado.strip(),
         "data_cumprimento": data_cumprimento_100,
         "ja_cumprido": elegivel_100,
-        "rmi_estimada": rmi_100,
+        "rmi_estimada": media_pbc if media_pbc is not None else None,
     })
 
-    # 4. Idade Mínima Progressiva
+    # 4. Idade Mínima Progressiva (art. 16)
     idade_min_prog = _idade_minima_progressiva_ec103(ano_der, sexo)
-    elegivel_prog = idade_der_anos >= idade_min_prog and tempo_total_anos >= tempo_min
-    # O acréscimo de 2% conta por ano completo de contribuição (art. 26, § 2º, EC 103/2019).
-    coef_prog = 0.6 + max(0, math.floor(tempo_total_anos) - 20) * 0.02
-    data_cumprimento_prog = _data_cumprimento_regra(der, data_nascimento, tempo_total_anos, tempo_min, idade_min_prog)
-    rmi_prog = media_pbc * coef_prog if media_pbc is not None else None
+    elegivel_prog = idade_der_anos >= idade_min_prog and tempo_tc_anos >= tempo_min
+    coef_prog = _coeficiente_ec103(math.floor(tempo_tc_anos), sexo)
+    data_cumprimento_prog = der if elegivel_prog else _projetar_idade_progressiva(der, data_nascimento, tempo_tc_anos, tempo_min, sexo)
     resultados.append({
-        "regra": "Idade Mínima Progressiva",
-        "requisitos": f"Idade mín. {idade_min_prog:.1f}a (progressiva conforme o ano da DER) + tempo mín. {tempo_min:.0f}a + carência 180.",
+        "id": "idade_progressiva",
+        "regra": "Idade Mínima Progressiva (art. 16)",
+        "requisitos": f"Idade mín. {idade_min_prog:.1f}a em {ano_der} (sobe 6 meses por ano até {62 if sexo == 'F' else 65}a) + tempo mín. {tempo_min:.0f}a + carência 180.",
         "situacao": "Elegível" if elegivel_prog else "Não elegível",
-        "detalhe": f"Idade na DER: {idade_der_anos:.2f}a (mín. {idade_min_prog:.1f}a) | Tempo apurado: {tempo_total_anos:.2f}a (mín. {tempo_min:.0f}a)",
-        "coeficiente": f"{coef_prog*100:.1f}% da média (60% + 2%/ano de tempo acima de 20a).",
+        "detalhe": f"Idade na DER: {idade_der_anos:.2f}a (mín. {idade_min_prog:.1f}a) | Tempo apurado: {tempo_tc_anos:.2f}a (mín. {tempo_min:.0f}a)",
+        "coeficiente": f"{coef_prog*100:.0f}% da média (60% + 2%/ano completo acima de {base_coef}a — art. 26, § 2º"
+                       f"{' e § 5º' if sexo == 'F' else ''}).",
         "implementado": True,
-        "observacao": "" if elegivel_prog else "Projeção assume que o coeficiente (60% + 2%/ano) recalculado na data futura de cumprimento pode ser maior que o indicado aqui, que usa o tempo apurado na DER.",
+        "observacao": (txt_simplificado + ("" if elegivel_prog else " " + obs_coef_futuro)).strip(),
         "data_cumprimento": data_cumprimento_prog,
         "ja_cumprido": elegivel_prog,
-        "rmi_estimada": rmi_prog,
+        "rmi_estimada": media_pbc * coef_prog if media_pbc is not None else None,
     })
 
-    # 5. Regra Permanente (Ordinária, pós-EC103 — não é regra de transição)
-    tempo_min_ord = 15.0 if sexo == "F" else 20.0
+    # 5. Idade: art. 18 (transição, filiado até 12/11/2019) ou art. 19 (permanente, filiado depois).
+    #    Conta o tempo total, inclusive o plano simplificado.
     idade_min_ord = 62.0 if sexo == "F" else 65.0
+    if filiado_antes_reforma:
+        tempo_min_ord = 15.0
+        nome_ord = "Aposentadoria por Idade — transição (art. 18)"
+        base_legal = "art. 18 da EC 103/2019 (filiado ao RGPS até 12/11/2019)"
+    else:
+        tempo_min_ord = 15.0 if sexo == "F" else 20.0
+        nome_ord = "Aposentadoria por Idade — regra permanente (art. 19)"
+        base_legal = "art. 19 da EC 103/2019 (filiado após 13/11/2019)"
     elegivel_ord = idade_der_anos >= idade_min_ord and tempo_total_anos >= tempo_min_ord
-    coef_ord = 0.6 + max(0, math.floor(tempo_total_anos) - int(tempo_min_ord)) * 0.02
+    coef_ord = _coeficiente_ec103(math.floor(tempo_total_anos), sexo)
     data_cumprimento_ord = _data_cumprimento_regra(der, data_nascimento, tempo_total_anos, tempo_min_ord, idade_min_ord)
-    rmi_ord = media_pbc * coef_ord if media_pbc is not None else None
     resultados.append({
-        "regra": "Regra Permanente (Ordinária, pós-EC103)",
-        "requisitos": f"Idade mín. {idade_min_ord:.0f}a + tempo mín. {tempo_min_ord:.0f}a + carência 180 (Art. 19/19-A do Dec. 3.048/99, redação EC 103/2019 — não é regra de transição).",
+        "id": "idade",
+        "regra": nome_ord,
+        "requisitos": f"Idade mín. {idade_min_ord:.0f}a + tempo mín. {tempo_min_ord:.0f}a + carência 180 ({base_legal}).",
         "situacao": "Elegível" if elegivel_ord else "Não elegível",
         "detalhe": f"Idade na DER: {idade_der_anos:.2f}a (mín. {idade_min_ord:.0f}a) | Tempo apurado: {tempo_total_anos:.2f}a (mín. {tempo_min_ord:.0f}a)",
-        "coeficiente": f"{coef_ord*100:.1f}% da média (60% + 2%/ano de tempo acima de {tempo_min_ord:.0f}a).",
+        "coeficiente": f"{coef_ord*100:.0f}% da média (60% + 2%/ano completo acima de {base_coef}a — art. 26, § 2º"
+                       f"{' e § 5º' if sexo == 'F' else ''}).",
         "implementado": True,
-        "observacao": "Regra definitiva do RGPS pós-reforma — aplica-se independentemente de regra de transição, se os requisitos forem cumpridos.",
+        "observacao": ("Conta o tempo do plano simplificado." if dias_plano_simplificado else "")
+                      + ("" if elegivel_ord else (" " if dias_plano_simplificado else "") + obs_coef_futuro),
         "data_cumprimento": data_cumprimento_ord,
         "ja_cumprido": elegivel_ord,
-        "rmi_estimada": rmi_ord,
+        "rmi_estimada": media_pbc * coef_ord if media_pbc is not None else None,
     })
 
     return resultados
@@ -921,8 +1087,13 @@ def gerar_planilha_excel(filiado: Dict[str, Any], vinculos_calc: List[Dict[str, 
     # base da Concomit. das linhas seguintes.
     ws_tc.cell(row=4, column=16, value="Cobertura Início")
     ws_tc.cell(row=4, column=17, value="Cobertura Fim")
-    ws_tc.column_dimensions["P"].hidden = True
-    ws_tc.column_dimensions["Q"].hidden = True
+    # R: a linha cobre todos os meses do seu intervalo (dias corridos, pré-Reforma ou salário-
+    # maternidade); senão, só as competências aptas (as descartadas não geram tempo nem cobrem).
+    # S: "Sim" no salário-maternidade, que conta após a Reforma sem remuneração (art. 19-C).
+    ws_tc.cell(row=4, column=18, value="Cobre Sempre")
+    ws_tc.cell(row=4, column=19, value="Sem Remuneração (B80)")
+    for col in ("P", "Q", "R", "S"):
+        ws_tc.column_dimensions[col].hidden = True
 
     rmi_c, rmi_f, rmi_g = "RMI!$C$11:$C$637", "RMI!$F$11:$F$637", "RMI!$G$11:$G$637"
 
@@ -936,7 +1107,7 @@ def gerar_planilha_excel(filiado: Dict[str, Any], vinculos_calc: List[Dict[str, 
         cob_fim = f'=IF({vazio},"",IF(G{r}="Sim",DATE(YEAR(F{r}),MONTH(F{r})+1,0),F{r}))'
         # Após a Reforma, só competências da aba RMI com remuneração consolidada >= salário mínimo.
         bruto = (
-            f'=IF({vazio},"",IF(G{r}="Sim",IF({pos},'
+            f'=IF({vazio},"",IF(G{r}="Sim",IF(AND({pos},S{r}<>"Sim"),'
             f'30*SUMPRODUCT((YEAR({rmi_c})*12+MONTH({rmi_c})>=YEAR(E{r})*12+MONTH(E{r}))*'
             f'(YEAR({rmi_c})*12+MONTH({rmi_c})<=YEAR(F{r})*12+MONTH(F{r}))*({rmi_f}>={rmi_g})),'
             f'((YEAR(F{r})-YEAR(E{r}))*12+MONTH(F{r})-MONTH(E{r})+1)*30),'
@@ -945,14 +1116,21 @@ def gerar_planilha_excel(filiado: Dict[str, Any], vinculos_calc: List[Dict[str, 
         if r == 5:
             concomit = f'=IF({vazio},"",0)'
         else:
+            def apta_global(dias: str) -> str:
+                """Competência do dia com remuneração consolidada (todos os vínculos) >= S.M."""
+                c = f'DATE(YEAR({dias}),MONTH({dias}),1)'
+                return (f'(COUNTIFS({rmi_c},{c})>0)*'
+                        f'(SUMIFS({rmi_f},{rmi_c},{c})>=SUMIFS({rmi_g},{rmi_c},{c}))')
+
             def coberto(dias: str) -> str:
-                return f'(COUNTIFS(P$5:P{r-1},"<="&{dias},Q$5:Q{r-1},">="&{dias})>0)'
+                # Linha anterior que cobre sempre (R=1), ou qualquer linha anterior se a competência
+                # do dia é apta: mês descartado de linha pós-Reforma não cobre (igual a calcular_vinculos).
+                return (f'((COUNTIFS(P$5:P{r-1},"<="&{dias},Q$5:Q{r-1},">="&{dias},R$5:R{r-1},1)'
+                        f'+{apta_global(dias)}*COUNTIFS(P$5:P{r-1},"<="&{dias},Q$5:Q{r-1},">="&{dias}))>0)')
             dias_linha = f'ROW(INDIRECT(E{r}&":"&F{r}))'
             dias_meses = f'ROW(INDIRECT(P{r}&":"&Q{r}))'
-            comp = f'DATE(YEAR({dias_meses}),MONTH({dias_meses}),1)'
             peso_dia = f'30/DAY(DATE(YEAR({dias_meses}),MONTH({dias_meses})+1,0))'
-            apta = (f'((E{r}<=DATE(2019,11,12))+({pos})*(COUNTIFS({rmi_c},{comp})>0)*'
-                    f'(SUMIFS({rmi_f},{rmi_c},{comp})>=SUMIFS({rmi_g},{rmi_c},{comp})))')
+            apta = (f'((E{r}<=DATE(2019,11,12))+({pos})*((S{r}="Sim")+(S{r}<>"Sim")*{apta_global(dias_meses)}))')
             # Dias corridos: dias já cobertos por linhas anteriores. Mês cheio: fração de cada
             # competência computada já coberta, a 30/dias-do-mês por dia (máximo de 30 por competência).
             concomit = (f'=IF({vazio},"",IF(G{r}="Sim",'
@@ -966,6 +1144,7 @@ def gerar_planilha_excel(filiado: Dict[str, Any], vinculos_calc: List[Dict[str, 
             13: f'=IF(OR(E{r}="",F{r}=""),"",TEXT(INT(L{r}/365),"00")&"-"&TEXT(INT(MOD(L{r},365)/30),"00")&"-"&TEXT(MOD(MOD(L{r},365),30),"00"))',
             16: cob_ini,
             17: cob_fim,
+            18: f'=IF({vazio},"",IF(OR(G{r}="Não",E{r}<=DATE(2019,11,12),S{r}="Sim"),1,0))',
         }
 
     # Uma linha por segmento (quebras na Reforma e nos períodos de fator de especialidade),
@@ -995,6 +1174,7 @@ def gerar_planilha_excel(filiado: Dict[str, Any], vinculos_calc: List[Dict[str, 
                 "cnpj": v["cnpj"], "cod_rec": v["cod_recolhimento"],
                 "inicio": parse_date_br(seg["inicio"]), "fim": parse_date_br(seg["fim"]),
                 "status": v["status"], "obs": seg["observacoes"], "fator": seg["fator"],
+                "sem_remun": bool(v.get("conta_sem_remuneracao")),
             })
 
     row_curr = 5
@@ -1037,6 +1217,8 @@ def gerar_planilha_excel(filiado: Dict[str, Any], vinculos_calc: List[Dict[str, 
         c_fator.alignment = align_right
         c_fator.number_format = "0.0000"
 
+        if v_row.get("sem_remun"):
+            ws_tc.cell(row=row_curr, column=19, value="Sim")
         for col, formula in formulas_tc(row_curr).items():
             c = ws_tc.cell(row=row_curr, column=col, value=formula)
             c.alignment = align_center if col in (7, 13) else align_right
@@ -1492,7 +1674,9 @@ def gerar_planilha_excel(filiado: Dict[str, Any], vinculos_calc: List[Dict[str, 
         ("Competências no PBC (>= 07/1994):", "=RMI!D4", "Apuradas c/ atualização oficial"),
         ("Soma dos Salários Corrigidos:", "=RMI!D5", ref_mps if ref_mps.startswith("Mês de Referência:") else f"Mês de Referência: {ref_mps}"),
         ("Média Simples (100% do PBC):", "=RMI!D6", "Art. 26 da EC 103/2019"),
-        ("Coeficiente Legal (Regra Geral):", "=0.6+MAX(0,(TRUNC(B11/365)-20)*0.02)", "60% + 2% ao ano > 20a TC")
+        ("Coeficiente Legal (Regra Geral):", f"=0.6+MAX(0,(TRUNC(B11/365)-{15 if sexo == 'F' else 20})*0.02)",
+         "60% + 2% ao ano > 15a TC (mulher — art. 26, § 5º)" if sexo == "F" else
+         ("60% + 2% ao ano > 20a TC" + ("" if sexo == "M" else " (homem; mulher: > 15a — informe --sexo)")))
     ]
 
     for idx in range(4):
@@ -1617,8 +1801,12 @@ def gerar_planilha_excel(filiado: Dict[str, Any], vinculos_calc: List[Dict[str, 
         _rmi_aptas = [it for it in valores_calc if it["conta_rmi"] == "Sim" and it["valor_atualizado_float"] is not None]
         media_pbc_float = (sum(it["valor_atualizado_float"] for it in _rmi_aptas) / len(_rmi_aptas)) if _rmi_aptas else None
 
+        dias_simpl, dias_simpl_pre = apurar_plano_simplificado(vinculos_calc)
         transicoes = analisar_transicoes_ec103(sexo, dt_nasc_obj, der_dt_obj, total_dias_pre + total_dias_pos, total_dias_pre,
-                                                 expectativa_sobrevida, media_pbc=media_pbc_float)
+                                                 expectativa_sobrevida, media_pbc=media_pbc_float,
+                                                 dias_plano_simplificado=dias_simpl,
+                                                 dias_plano_simplificado_pre=dias_simpl_pre,
+                                                 filiado_antes_reforma=filiado_antes_da_reforma(vinculos_calc))
         if tempo_especial:
             transicoes.insert(0, analisar_aposentadoria_especial(sexo, der_dt_obj, tempo_especial, apurar_carencia(vinculos_calc),
                                                                  total_dias_pre + total_dias_pos, media_pbc=media_pbc_float))
@@ -1705,7 +1893,7 @@ def main(argv=None):
     parser.add_argument("--competencia-mps", default=None, help="Competência da Tabela MPS para atualização monetária (formato MM/AAAA).")
     parser.add_argument("--out-dir", default=None, help="Diretório de saída da planilha (.xlsx).")
     parser.add_argument("--prefix", default="", help="Prefixo opcional para o nome do arquivo de saída.")
-    parser.add_argument("--ec103-transicao", action="store_true", help="Ativa a análise comparativa das 4 regras de transição da EC 103/2019 (Pontos, Pedágio 50%%, Pedágio 100%%, Idade Mínima Progressiva) no Quadro-Resumo.")
+    parser.add_argument("--ec103-transicao", action="store_true", help="Ativa a análise comparativa das regras da EC 103/2019 no Quadro-Resumo: pontos, idade progressiva, pedágios de 50%% e 100%% e aposentadoria por idade (art. 18 ou 19, conforme a filiação).")
     parser.add_argument("--sexo", choices=["M", "F"], default=None, help="Sexo do segurado (M/F). Obrigatório com --ec103-transicao (não é inferido).")
     parser.add_argument("--expectativa-sobrevida", type=float, default=None, help="Expectativa de sobrevida IBGE (anos) na idade/ano da DER, usada apenas no cálculo do fator previdenciário do Pedágio de 50%%.")
 
@@ -1752,6 +1940,10 @@ def main(argv=None):
     vinculos_calc, total_dias, total_dias_pre, total_dias_pos = calcular_vinculos(vinculos, args.der)
     print(f"      Tempo total líquido apurado: {total_dias:,} dias ({dias_para_amd(total_dias)})".replace(",", "."))
     print(f"      Carência: {apurar_carencia(vinculos_calc)} competências")
+    dias_simpl, _ = apurar_plano_simplificado(vinculos_calc)
+    if dias_simpl:
+        print(f"      Plano simplificado sem complementação: {dias_simpl} dias. Tempo para regras de tempo de "
+              f"contribuição: {total_dias - dias_simpl} dias ({dias_para_amd(total_dias - dias_simpl)})")
     tempo_especial = apurar_tempo_especial(vinculos_calc)
     if tempo_especial:
         te = tempo_especial
@@ -1776,3 +1968,7 @@ def main(argv=None):
                          expectativa_sobrevida=args.expectativa_sobrevida, der_str=args.der)
 
     print(f"\nSucesso! Planilha gerada: {planilha_xlsx}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

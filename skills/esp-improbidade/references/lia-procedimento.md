@@ -18,12 +18,10 @@ Pedido antecedente ou incidente, para garantir a integral recomposição do erá
 - **Exceção admitida pelo STF**: em situações excepcionais e mediante fundamentação específica, é possível decretar a indisponibilidade com base em tutela de evidência ou em presunção excepcional de urgência — a proibição absoluta dessas hipóteses foi declarada inconstitucional.
 - **Contraditório prévio (§ 4º)**: regra é a oitiva do réu; dispensa-se quando comprovadamente puder frustrar a efetividade da medida ou houver outras circunstâncias que recomendem a proteção liminar. A urgência não pode ser presumida de forma genérica — precisa de fundamentação no caso concreto (ressalvada a hipótese excepcional acima).
 - **Extensão da constrição (§ 10)**: alcança o valor necessário à reparação integral do dano ao erário, **e também**, por interpretação conforme, a multa civil estimada e o acréscimo patrimonial de enriquecimento ilícito identificado — a restrição que limitava a indisponibilidade só ao dano ao erário foi declarada inconstitucional.
-- Princípio da menor onerosidade (art. 805, CPC) continua aplicável: a constrição não deve exceder o necessário; excesso de garantia é matéria de fase de cumprimento (ver precedente local abaixo), não da decisão inicial.
+- Princípio da menor onerosidade (art. 805, CPC) continua aplicável: a constrição não deve exceder o necessário; excesso de garantia é matéria de fase de cumprimento (ver abaixo), não da decisão inicial.
 - Solidariedade para fins de indisponibilidade/ressarcimento: cada corréu pode responder pela totalidade, sem prejuízo de o mérito da responsabilização observar a vedação de solidariedade quanto às sanções (art. 17-C, § 2º).
 
-Precedente local de fase de cumprimento (excesso de garantia, readequação, solidariedade patrimonial):
-
-- 0000000-00.0000 - (ADM) Improbidade. Indisponibilidade de bens. Excesso de garantia. Defere em parte
+Excesso de garantia na fase de cumprimento: ver `lia-questoes-recorrentes.md`.
 
 ## Acordo De Não Persecução Cível — ANPC (Art. 17-B)
 
@@ -31,10 +29,6 @@ Precedente local de fase de cumprimento (excesso de garantia, readequação, sol
 - Resultados mínimos do § 1º devem constar do acordo (reparação, perda de bens/valores, multa, etc.).
 - Não exige manifestação prévia do Tribunal de Contas para apurar o dano (§ 3º inconstitucional).
 - Cumprimento do acordo: extinção com resolução de mérito (art. 487, III, "b", CPC) mediante comprovação das obrigações.
-
-Precedente local de cumprimento de ANPC:
-
-- 0000000-00.0000 - (ADM) Improbidade. ANPC. Cumprimento do acordo. Extingue o feito
 
 ## Sentença (Art. 17-C)
 

@@ -39,6 +39,15 @@ MIN_USEFUL_WORDS = 20
 # Cobertura aproximada de imagem acima da qual uma página com pouco texto útil
 # deve ser tratada como falso positivo de extração nativa e enviada para OCR.
 MIN_IMAGE_COVERAGE_FOR_OCR = 0.25
+# Linha repetida (dígitos ignorados) em pelo menos esta fração das páginas de uma peça é
+# cabeçalho/rodapé/carimbo de documento digital (ex.: certidão da junta comercial, "documento
+# gerado pelo usuário...") e não conta como texto útil na triagem. Só vale para peças com 2+
+# páginas e linhas com 8+ caracteres.
+REPETICAO_MIN_FRACAO = 0.6
+# Imagem cobrindo a página (>= MIN_IMAGE_COVERAGE_FOR_OCR) com menos que isto de palavras nativas
+# SOBRE ela: o conteúdo da imagem nunca foi lido (o texto nativo é só carimbo/margem). A página
+# vai para OCR mesmo com texto suficiente.
+MIN_PALAVRAS_SOBRE_IMAGEM = 20
 
 # --- Fase 3: Detecção de manuscrito ---
 # A detecção é um ROTEADOR, não um critério de reprovação: só roda em páginas
@@ -56,10 +65,10 @@ HANDWRITING_MANUSCRIPT_THRESHOLD = 0.6
 HANDWRITING_MIXED_THRESHOLD = 0.55
 HANDWRITING_DPI = 150
 
-# --- Fase 4: OCR (executado pelo módulo comum chaos.pdf) ---
+# --- Fase 4: OCR (executado pelo módulo comum pdf_ocr) ---
 # Cascata = DPI × pré-processamento × psm, nesta ordem. Os critérios de aprovação
 # (volume, legibilidade, confiança média) e a desistência antecipada ficam em
-# chaos.pdf.qualidade e chaos.pdf.ocr — fonte única para todas as skills.
+# pdf_ocr.qualidade e pdf_ocr.ocr — fonte única para todas as skills.
 OCR_RETRY_DPI_VALUES = (300, 400, 250)
 # Idioma do Tesseract
 TESSERACT_LANG = "por"
@@ -70,7 +79,7 @@ OCR_TESSERACT_PSM_VALUES = (6, 3, 11)
 OCR_PREPROCESSING_MODES = ("original", "grayscale_autocontrast", "binary")
 
 # --- Verificação pós-extração (verificar_textos.py) ---
-# Os critérios de OCR (chaos.pdf.qualidade) medem volume e confiança do Tesseract,
+# Os critérios de OCR (pdf_ocr.qualidade) medem volume e confiança do Tesseract,
 # não língua: texto fluente pode ter dados corrompidos, e vice-versa.
 # Os limiares abaixo medem LÍNGUA e decidem o acionamento do fallback de visão.
 

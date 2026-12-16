@@ -12,9 +12,12 @@ from typing import Any
 
 from _cnis_engine import (
     analisar_transicoes_ec103,
+    apurar_carencia,
+    apurar_plano_simplificado,
     calcular_valores,
     calcular_vinculos,
     dias_para_amd,
+    filiado_antes_da_reforma,
     parse_date_br,
 )
 from mps_indices import get_mps_indices
@@ -75,6 +78,7 @@ def analisar(data: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
         avisos.extend(avisos_media)
     avisos.extend(avisos_parametros())
 
+    simplificado, simplificado_pre = apurar_plano_simplificado(vinculos_calc)
     transicoes: list[dict[str, Any]] = []
     nascimento = parse_date_br(str(filiado.get("data_nascimento") or ""))
     der = parse_date_br(args.der) if args.der else None
@@ -97,6 +101,9 @@ def analisar(data: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
                 pre,
                 expectativa_sobrevida=args.expectativa_sobrevida,
                 media_pbc=media,
+                dias_plano_simplificado=simplificado,
+                dias_plano_simplificado_pre=simplificado_pre,
+                filiado_antes_reforma=filiado_antes_da_reforma(vinculos_calc),
             )
     elif der and nascimento:
         avisos.append("Regras de transição não analisadas sem --sexo M|F.")
@@ -127,6 +134,8 @@ def analisar(data: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
             "amd_pre_ec103": dias_para_amd(pre),
             "dias_pos_ec103": pos,
             "amd_pos_ec103": dias_para_amd(pos),
+            "dias_plano_simplificado": simplificado,
+            "carencia_competencias": apurar_carencia(vinculos_calc),
         },
         "vinculos": vinculos_calc,
         "sobreposicoes": sobreposicoes,
@@ -174,6 +183,8 @@ def render_markdown(resultado: dict[str, Any]) -> str:
         f"- Total: {tempo['dias_liquidos']} dias ({tempo['amd']})",
         f"- Até 12/11/2019: {tempo['dias_pre_ec103']} dias ({tempo['amd_pre_ec103']})",
         f"- Desde 13/11/2019: {tempo['dias_pos_ec103']} dias ({tempo['amd_pos_ec103']})",
+        f"- Plano simplificado sem complementação (não conta nas regras de tempo de contribuição): {tempo['dias_plano_simplificado']} dias",
+        f"- Carência (competências): {tempo['carencia_competencias']}",
         "",
         "## Concomitâncias e períodos desconsiderados",
         "",
@@ -196,7 +207,7 @@ def render_markdown(resultado: dict[str, Any]) -> str:
     ]
     if resultado["regras_transicao"]:
         for regra in resultado["regras_transicao"]:
-            linhas.append(f"- **{regra['regra']}**: {regra['situacao']}. {regra['detalhe']}")
+            linhas.append(f"- **{regra['regra']}**: {regra['situacao']}. {regra['detalhe']}. Coeficiente: {regra['coeficiente']}")
     else:
         linhas.append("Não analisadas por insuficiência de parâmetros ou porque não foram solicitadas.")
     linhas += ["", "## Inconsistências e ressalvas", ""]

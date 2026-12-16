@@ -21,6 +21,8 @@ if _ROOT_SCRIPTS not in _sys.path:
     _sys.path.insert(0, _ROOT_SCRIPTS)
 import pdf_ocr
 
+from salario_minimo import HISTORICO_SM
+
 
 def _importar_chaos_pdf():
     """Devolve o módulo comum de OCR (ponto único, para os testes poderem substituí-lo)."""
@@ -152,6 +154,131 @@ def _extract_filiado(full_text: str) -> Dict[str, str]:
 
     return filiado
 
+
+# Coluna "Tipo Filiado no Vínculo" do cabeçalho. A ordem importa: "Empregado Doméstico" antes de
+# "Empregado" genérico; o OCR troca "ou" por "qu" e às vezes perde acentos.
+_TIPOS_FILIADO = (
+    (r'Empregado\s+Dom[ée]stico|Dom[ée]stico', "Empregado Doméstico"),
+    (r'Contribuinte\s+Individual', "Contribuinte Individual"),
+    (r'Facultativo', "Facultativo"),
+    (r'Trabalhador\s+Avulso|Avulso', "Trabalhador Avulso"),
+    (r'Segurado\s+Especial', "Segurado Especial"),
+    (r'Empregado', "Empregado ou Agente Público"),
+)
+
+# Indicador do CNIS: sigla em maiúsculas com partes ligadas por hífen (IEAN, IREC-INDPEND,
+# PREC-PMIG-DOM, PEXT, AVRC-DEF...).
+_INDICADOR_RE = re.compile(r'\b[A-Z]{3,}(?:-[A-Z0-9]+)*\b')
+_DATA_OU_COMPETENCIA_RE = re.compile(r'\b(?:\d{2}/)?\d{2}/\d{4}\b')
+
+
+def _tipo_filiado(rest: str) -> str:
+    """Tipo de filiado no vínculo, lido do resto da linha de cabeçalho ('' se não reconhecido)."""
+    for padrao, nome in _TIPOS_FILIADO:
+        if re.search(padrao, rest, re.IGNORECASE):
+            return nome
+    return ""
+
+
+def _indicadores_vinculo(rest: str) -> str:
+    """Indicadores do vínculo (coluna depois de "Últ. Remun."), separados por ', '.
+
+    Só olha o trecho depois da última data ou competência da linha: antes dela estão o nome do
+    empregador e o tipo de filiado, que também têm palavras em maiúsculas (ex.: ALFA-BETA).
+    """
+    datas = list(_DATA_OU_COMPETENCIA_RE.finditer(rest))
+    if not datas:
+        return ""
+    cauda = rest[datas[-1].end():]
+    return ", ".join(_INDICADOR_RE.findall(cauda))
+
+
+def _especie_beneficio(rest: str) -> str:
+    """Espécie do benefício (2 dígitos), pelo número escrito na linha ou pelo nome do benefício."""
+    m = re.search(r'Benef[íi]cio\s+(\d{2})\b', rest)
+    if m:
+        return m.group(1)
+    up = rest.upper()
+    for nome, especie in (("MATERNIDADE", "80"), ("AUXILIO DOENCA", "31"), ("PENSAO POR MORTE", "21"),
+                          ("APOSENTADORIA POR IDADE", "41"), ("APOSENTADORIA", "42")):
+        if nome in up:
+            return especie
+    return ""
+
+
+def _meses_entre(ini: str, fim: str) -> List[str]:
+    """Competências MM/AAAA de ini a fim (inclusive), ambas em MM/AAAA."""
+    mi, ai = int(ini[:2]), int(ini[3:])
+    mf, af = int(fim[:2]), int(fim[3:])
+    out = []
+    while (ai, mi) <= (af, mf):
+        out.append(f"{mi:02d}/{ai}")
+        mi, ai = (1, ai + 1) if mi == 12 else (mi + 1, ai)
+    return out
+
+
+def _resumir_competencias(comps: List[str], limite: int = 6) -> str:
+    """Lista curta para aviso: as primeiras competências e quantas mais."""
+    if len(comps) <= limite:
+        return ", ".join(comps)
+    return ", ".join(comps[:limite]) + f" e mais {len(comps) - limite}"
+
+
+def conferir_remuneracoes(vinculos: List[Dict[str, Any]]) -> List[str]:
+    """Avisos de leitura suspeita nas remunerações, para conferir no PDF antes de calcular.
+
+    1. Valor abaixo do salário mínimo da competência: o OCR costuma perder o grupo "1." do milhar
+       (1.491,51 → 491,51) e o resto parece um valor válido. A entrada ganha o campo `conferir`.
+       No vínculo de emprego, o primeiro e o último mês ficam de fora (mês incompleto é normal).
+    2. Competências faltando no período do vínculo: em tabela de recolhimentos com duas colunas
+       lado a lado, o OCR pode ler só a coluna da esquerda. Só vale para vínculo com ao menos uma
+       remuneração lida e período conhecido (início e fim ou última remuneração).
+    Benefícios não têm remuneração e ficam de fora.
+    """
+    avisos: List[str] = []
+    for v in vinculos:
+        if v.get("origem") == "Benefício":
+            continue
+        seq = v.get("seq")
+        rems = v.get("remunerações") or []
+        if not rems:
+            continue
+        ini = v.get("data_inicio") or ""
+        fim = v.get("data_fim") or ""
+        comp_ini = ini[3:] if len(ini) == 10 else ""
+        comp_fim = fim[3:] if len(fim) == 10 else (v.get("ult_remun") or "")
+        emprego = v.get("origem") == "CNIS"
+
+        # Compara o total da competência no vínculo: um lançamento complementar (ex.: IREM-ACD,
+        # diferença de acordo) é pequeno por natureza e vem junto do salário do mês.
+        total_comp: Dict[str, float] = {}
+        for r in rems:
+            total_comp[r["competencia"]] = total_comp.get(r["competencia"], 0.0) + r["remuneracao"]
+        baixas = []
+        for r in rems:
+            comp = r["competencia"]
+            if emprego and comp in (comp_ini, comp_fim):
+                continue
+            sm = HISTORICO_SM.get(comp)
+            if sm and sm[1] == "R$" and 0 < total_comp[comp] < sm[0]:
+                r["conferir"] = f"abaixo do salário mínimo ({sm[0]:.2f}): possível milhar perdido no OCR"
+                if comp not in baixas:
+                    baixas.append(comp)
+        if baixas:
+            avisos.append(f"Seq {seq}: {len(baixas)} remuneração(ões) abaixo do salário mínimo "
+                          f"({_resumir_competencias(baixas)}): o OCR pode ter perdido o milhar "
+                          f"(1.491,51 lido como 491,51); conferir no PDF.")
+
+        if comp_ini and comp_fim and re.fullmatch(r'\d{2}/\d{4}', comp_fim):
+            lidas = {r["competencia"] for r in rems}
+            faltam = [c for c in _meses_entre(comp_ini, comp_fim) if c not in lidas]
+            if faltam:
+                avisos.append(f"Seq {seq}: {len(faltam)} competência(s) do período {comp_ini} a {comp_fim} sem "
+                              f"remuneração lida ({_resumir_competencias(faltam)}): conferir no PDF "
+                              f"(o OCR pode ter perdido o valor ou a coluna da direita de uma tabela em duas colunas).")
+    return avisos
+
+
 def parse_cnis_text(pages_text: List[str]) -> Dict[str, Any]:
     """
     Processa o texto extraído das páginas (layout de tabela posicional, como produzido por
@@ -204,6 +331,8 @@ def parse_cnis_text(pages_text: List[str]) -> Dict[str, Any]:
                     "data_inicio": clean_ocr_date(dates[0]) if len(dates) >= 1 else "",
                     "data_fim": clean_ocr_date(dates[1]) if len(dates) >= 2 else "",
                     "ult_remun": ult_remuns[-1] if ult_remuns else "",
+                    "tipo_filiado": _tipo_filiado(rest),
+                    "indicadores_vinculo": _indicadores_vinculo(rest),
                     "pagina": page_idx + 1
                 }
                 continue
@@ -233,7 +362,10 @@ def parse_cnis_text(pages_text: List[str]) -> Dict[str, Any]:
                     origem = "Benefício"
                     cnpj = c3
                     rest_up = rest.upper()
-                    if "AUXILIO DOENCA" in rest_up:
+                    if "MATERNIDADE" in rest_up:
+                        cod_rec = "12"
+                        emp = "Benefício B80 - Salário-Maternidade"
+                    elif "AUXILIO DOENCA" in rest_up:
                         cod_rec = "12"
                         emp = "Benefício B31 - Auxílio-Doença Previdenciário"
                     elif "PENSAO POR MORTE" in rest_up:
@@ -293,8 +425,12 @@ def parse_cnis_text(pages_text: List[str]) -> Dict[str, Any]:
                     "data_inicio": dt_ini,
                     "data_fim": dt_fim,
                     "ult_remun": ult_remun,
+                    "tipo_filiado": "" if origem == "Benefício" else _tipo_filiado(rest),
+                    "indicadores_vinculo": _indicadores_vinculo(rest),
                     "pagina": page_idx + 1
                 }
+                if origem == "Benefício":
+                    vinculos[seq]["especie_beneficio"] = _especie_beneficio(rest)
                 if nao_computavel_benef:
                     current_seq = None
                 continue
@@ -360,6 +496,7 @@ def parse_cnis_text(pages_text: List[str]) -> Dict[str, Any]:
         v_data = vinculos[s]
         v_data["remunerações"] = remunerações_por_seq.get(s, [])
         lista_vinculos.append(v_data)
+    avisos.extend(conferir_remuneracoes(lista_vinculos))
 
     resultado = {
         "filiado": filiado,
@@ -462,6 +599,7 @@ def parse_cnis_labeled_text(raw_text: str) -> Dict[str, Any]:
         m = re.match(r'^Tipo Filiado no Vínculo\s+(.+)$', line)
         if m:
             tipo = m.group(1).strip()
+            v["tipo_filiado"] = _tipo_filiado(tipo) or tipo
             if "facultativo" in tipo.lower():
                 v["cod_recolhimento"] = "09"
             elif "contribuinte individual" in tipo.lower():
@@ -510,6 +648,10 @@ def parse_cnis_labeled_text(raw_text: str) -> Dict[str, Any]:
             continue
 
         m = re.match(r'^Indicadores\s+(\S.*)$', line)
+        if m and last_entry is None:
+            # Antes da 1ª remuneração, "Indicadores" é a coluna do cabeçalho do vínculo (ex.: IEAN).
+            v["indicadores_vinculo"] = ", ".join(_INDICADOR_RE.findall(m.group(1))) or m.group(1).strip()
+            continue
         if m and last_entry is not None and not last_entry["indicadores"]:
             last_entry["indicadores"] = m.group(1).strip()
             continue
@@ -522,11 +664,15 @@ def parse_cnis_labeled_text(raw_text: str) -> Dict[str, Any]:
         v_data["remunerações"] = remuneracoes_por_seq.get(s, [])
         lista_vinculos.append(v_data)
 
-    return {
+    resultado = {
         "filiado": filiado,
         "total_vinculos": len(lista_vinculos),
         "vinculos": lista_vinculos
     }
+    avisos = conferir_remuneracoes(lista_vinculos)
+    if avisos:
+        resultado["avisos_extracao"] = avisos
+    return resultado
 
 def split_raw_text_into_pages(raw_text: str) -> List[str]:
     """

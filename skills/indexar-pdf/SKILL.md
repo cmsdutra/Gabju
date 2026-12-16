@@ -25,7 +25,7 @@ Recurso de recuperação da leitura documental. Retorne à tarefa que motivou o 
    ```text
    python3 skills/indexar-pdf/scripts/extrair_pje.py extrair "/caminho/processo.pdf" --output "/diretorio/extracao"
    ```
-   Aplica extração nativa seletiva com `PyMuPDF`, fallback de OCR com endireitamento automático (OSD) e cascata de qualidade (`scripts/pdf_ocr/`), roteamento de páginas manuscritas para leitura por visão ([detecção de manuscrito](references/HANDWRITING_DETECTION.md)) e gera `index.json`, `texts/<num>.txt`, `ocr_autocheck.json` e `vision_pending/`.
+   Aplica extração nativa seletiva com `PyMuPDF`, fallback de OCR com endireitamento automático (OSD) e cascata de qualidade (`scripts/pdf_ocr/`), roteamento de páginas manuscritas para leitura por visão ([detecção de manuscrito](references/HANDWRITING_DETECTION.md)) e gera `index.json`, `texts/<num>.txt`, `ocr_autocheck.json` e `vision_pending/`. Página coberta por imagem com quase nenhuma palavra nativa sobre ela (só carimbo ou margem) também vai para OCR (motivo `imagem_sem_texto_nativo`); se o OCR falhar, o texto nativo é mantido (status `nativo_mantido`).
    - **Verificação linguística pós-extração (recomendada):**
      ```text
      python3 skills/indexar-pdf/scripts/extrair_pje.py verificar --indice "<pasta>/index.json" --render

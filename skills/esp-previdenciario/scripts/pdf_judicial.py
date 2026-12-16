@@ -180,3 +180,7 @@ def main(argv=None):
         shutil.move(pdf_tmp, final_pdf)
 
     print(f"\nSucesso! PDF gerado: {final_pdf}")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

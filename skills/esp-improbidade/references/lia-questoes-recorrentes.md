@@ -43,7 +43,7 @@ Em regra, todos os vínculos (a restrição ao vínculo da época foi parcialmen
 
 ## "Há excesso de garantia na indisponibilidade decretada — como resolver na fase de cumprimento?"
 
-Ver precedente local: 0000000-00.0000 - (ADM) Improbidade. Indisponibilidade de bens. Excesso de garantia. Defere em parte — linha geral: oportunizar ao réu indicar bens suficientes para readequação, submeter a avaliação judicial (Oficial de Justiça Avaliador) e só então cancelar o excedente; não aceitar laudo unilateral do próprio devedor como prova suficiente.
+Linha geral: oportunizar ao réu indicar bens suficientes para readequação, submeter a avaliação judicial (Oficial de Justiça Avaliador) e só então cancelar o excedente; não aceitar laudo unilateral do próprio devedor como prova suficiente.
 
 ## "Não encontro a tese/dispositivo específico no cofre"
 

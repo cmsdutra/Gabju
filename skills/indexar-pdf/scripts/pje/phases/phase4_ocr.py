@@ -2,7 +2,7 @@
 Fase 4 — Reconhecimento Óptico de Caracteres (OCR)
 
 Processa as páginas marcadas pela Fase 3 como digitalizadas, pelo módulo
-comum de OCR do cofre (`chaos.pdf`): cada página é endireitada (OSD do
+comum de OCR (`pdf_ocr`): cada página é endireitada (OSD do
 Tesseract), lida com a cascata de estratégias abaixo e avaliada (volume,
 legibilidade e confiança média do Tesseract). A primeira estratégia aprovada
 vence; nenhuma aprovada → página "pendente", com a melhor tentativa.

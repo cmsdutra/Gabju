@@ -274,22 +274,37 @@ def segmentar(texto: str, num_paginas: int, num_peca: str | None = None) -> tupl
 # --- Verificação ---------------------------------------------------------
 
 
+def caminho_do_texto(base: Path, caminho_txt: str | None) -> Path | None:
+    """Arquivo .txt de uma peça, só se ficar dentro da pasta do índice.
+
+    O índice é editável à mão; um `caminho_txt` como "../../x" (ou absoluto) faria a verificação
+    ler, e o `aplicar` gravar, fora da pasta da extração. Aceita "\\" de índices gravados no
+    Windows. Devolve None para caminho nulo, vazio ou fora da pasta.
+    """
+    if not caminho_txt:
+        return None
+    base = Path(base).resolve()
+    caminho = (base / caminho_txt.replace("\\", "/")).resolve()
+    return caminho if base in caminho.parents else None
+
+
 def verificar_peca(peca: dict, base: Path) -> dict:
     """Analisa uma peça do índice e devolve o resultado por página."""
-    caminho = base / peca["caminho_txt"].replace("\\", "/")
+    # Peça sem texto gravado (a Fase 5 não grava texto vazio) tem caminho_txt null.
+    caminho = caminho_do_texto(base, peca.get("caminho_txt"))
     resultado = {
         "num": peca["num"],
         "tipo": peca.get("tipo", ""),
         "descricao": peca.get("descricao", ""),
         "pagina_inicial": peca.get("pagina_inicial"),
         "num_paginas": peca.get("num_paginas"),
-        "arquivo": str(caminho),
+        "arquivo": str(caminho) if caminho else None,
         "segmentacao": None,
         "paginas": [],
         "erro": None,
     }
 
-    if not caminho.is_file():
+    if caminho is None or not caminho.is_file():
         resultado["erro"] = "txt_ausente"
         return resultado
 
@@ -491,7 +506,14 @@ def cmd_aplicar(args) -> int:
         print(f"ERRO: peça {args.num} não está no índice.", file=sys.stderr)
         return 2
 
-    caminho = base / peca["caminho_txt"].replace("\\", "/")
+    caminho = caminho_do_texto(base, peca.get("caminho_txt"))
+    if caminho is None:
+        print(f"ERRO: peça {args.num} não tem arquivo de texto (ou o caminho sai da pasta da extração).",
+              file=sys.stderr)
+        return 2
+    if not caminho.is_file():
+        print(f"ERRO: arquivo não encontrado: {caminho}", file=sys.stderr)
+        return 2
     texto = caminho.read_text(encoding="utf-8", errors="replace")
     transcricao = Path(args.transcricao).read_text(encoding="utf-8").strip()
 

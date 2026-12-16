@@ -30,7 +30,7 @@ import pymupdf as fitz  # PyMuPDF
 from pje.logger import close_file_logging, configure_file_logging, get_logger
 from pje.phases.phase0_index import gerar as gerar_indice
 from pje.phases.phase1_mapping import executar as mapear
-from pje.phases.phase3_extract import extrair_peca
+from pje.phases.phase3_extract import extrair_peca, restaurar_reserva_nativa
 from pje.phases.phase4_ocr import processar_peca_ocr
 from pje.phases.phase5_persist import gravar_peca
 
@@ -53,11 +53,22 @@ def _numero_processo(pdf_path: Path) -> str:
 
 
 def _criar_output_dir(base: Path, numero: str, timestamp: str) -> Path:
-    """Cria e retorna a pasta de saída isolada para esta extração."""
+    """
+    Cria e retorna a pasta de saída isolada para esta extração.
+
+    Se a pasta já existir (duas execuções do mesmo processo no mesmo segundo),
+    acrescenta sufixo _2, _3, ... em vez de misturar as saídas e o log.
+    """
+    base.mkdir(parents=True, exist_ok=True)
     nome = f"{numero}_{timestamp}"
-    output_dir = base / nome
-    output_dir.mkdir(parents=True, exist_ok=True)
-    return output_dir
+    n = 1
+    while True:
+        output_dir = base / (nome if n == 1 else f"{nome}_{n}")
+        try:
+            output_dir.mkdir()
+            return output_dir
+        except FileExistsError:
+            n += 1
 
 
 def _renderizar_pendencias_visao(
@@ -258,6 +269,10 @@ def _executar_pipeline(pdf_path: str | Path, output_base: str | Path | None = No
                     retornar_diagnostico=True,
                     retornar_paginas=True,
                 )
+                restauradas = restaurar_reserva_nativa(res3, diagnostico, textos_ocr_por_pagina)
+                if restauradas:
+                    log.info("Peça %s | OCR sem resultado em %s; mantido o texto nativo",
+                             num, [i + 1 for i in restauradas])
                 textos_ocr[num] = texto_ocr
                 ocr_raw_dir.mkdir(parents=True, exist_ok=True)
                 (ocr_raw_dir / f"{num}.txt").write_text(texto_ocr, encoding="utf-8")

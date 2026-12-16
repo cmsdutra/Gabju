@@ -51,7 +51,7 @@ class MotorPrevidenciarioTest(unittest.TestCase):
             "F", date(1960, 1, 1), date(2026, 1, 1), 35 * 365, 29 * 365, 22.0, 3000.0
         )
         self.assertEqual(len(regras), 5)
-        nomes = {r["regra"] for r in regras}
+        nomes = {r["regra"].split(" (art.")[0] for r in regras}
         self.assertIn("Regra de Pontos", nomes)
         self.assertIn("Pedágio de 50%", nomes)
         self.assertIn("Pedágio de 100%", nomes)
